@@ -18,7 +18,7 @@ export const Route = createFileRoute("/commands")({
   component: CommandsPage,
 });
 
-const CATEGORIES: Array<"All" | CommandCategory> = ["All", "Auth", "Inspect", "Wi-Fi", "Devices", "Network", "System"];
+const CATEGORIES: Array<"全部" | CommandCategory> = ["全部", "认证", "状态", "Wi-Fi", "设备", "网络", "系统"];
 
 const columnHelper = createColumnHelper<CLICommand>();
 
@@ -29,49 +29,49 @@ function CommandsPage() {
     initialData: CLI_COMMANDS,
   });
 
-  const [category, setCategory] = useState<"All" | CommandCategory>("All");
+  const [category, setCategory] = useState<"全部" | CommandCategory>("全部");
   const [globalFilter, setGlobalFilter] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const filteredByCategory = useMemo(() => {
-    if (category === "All") return commands;
+    if (category === "全部") return commands;
     return commands.filter((c) => c.category === category);
   }, [commands, category]);
 
   const columns = useMemo(
     () => [
       columnHelper.accessor("command", {
-        header: "Command",
+        header: "命令",
         cell: (info) => <code className="whitespace-nowrap font-mono text-[13px] font-medium text-ink">{info.getValue()}</code>,
       }),
       columnHelper.accessor("category", {
-        header: "Group",
+        header: "分组",
         cell: (info) => (
-          <span className="inline-flex rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-ink-muted">
+          <span className="inline-flex whitespace-nowrap rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-ink-muted">
             {info.getValue()}
           </span>
         ),
       }),
       columnHelper.accessor("mode", {
-        header: "Type",
+        header: "类型",
         cell: (info) => {
           const isRead = info.getValue() === "read";
           return (
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-muted">
               <span className={isRead ? "h-1.5 w-1.5 rounded-full bg-success" : "h-1.5 w-1.5 rounded-full bg-primary"} />
-              {info.getValue()}
+              {isRead ? "只读" : "写入"}
             </span>
           );
         },
       }),
       columnHelper.accessor("summary", {
-        header: "Behavior",
+        header: "说明",
         enableSorting: false,
         cell: (info) => <span className="text-sm text-ink-subtle">{info.getValue()}</span>,
       }),
       columnHelper.display({
         id: "flags",
-        header: "Flags",
+        header: "特性",
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1 font-mono text-[11px] text-ink-subtle">
             {row.original.supportsJSON && (
@@ -85,7 +85,7 @@ function CommandsPage() {
       }),
       columnHelper.display({
         id: "example",
-        header: "Example",
+        header: "示例",
         cell: ({ row }) => (
           <div className="flex items-center justify-end gap-2">
             <code className="hidden max-w-[260px] truncate font-mono text-xs text-ink-subtle xl:inline">
@@ -114,8 +114,8 @@ function CommandsPage() {
     <div className="mx-auto max-w-[1280px] px-6 py-14">
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="eyebrow mb-2">CLI REFERENCE · TANSTACK TABLE</p>
-          <h1 className="display-md text-ink">Commands</h1>
+          <p className="eyebrow mb-2">命令行参考 · TANSTACK TABLE</p>
+          <h1 className="display-md text-ink">命令速查</h1>
         </div>
 
         <div className="relative w-full max-w-sm">
@@ -124,15 +124,15 @@ function CommandsPage() {
             type="search"
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder="Filter commands, flags, or descriptions..."
-            aria-label="Filter commands"
+            placeholder="搜索命令、参数或说明..."
+            aria-label="筛选命令"
             className="field-input w-full pl-9"
           />
         </div>
       </div>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Command categories">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="命令分组">
           {CATEGORIES.map((cat) => {
             const active = category === cat;
             return (
@@ -154,7 +154,7 @@ function CommandsPage() {
           })}
         </div>
         <span className="font-mono text-xs text-ink-subtle">
-          {table.getRowModel().rows.length} / {commands.length} commands
+          {table.getRowModel().rows.length} / {commands.length} 条命令
         </span>
       </div>
 
@@ -166,7 +166,7 @@ function CommandsPage() {
                 {hg.headers.map((header) => {
                   const canSort = header.column.getCanSort();
                   return (
-                    <th key={header.id} className="px-4 py-3">
+                    <th key={header.id} className="whitespace-nowrap px-4 py-3">
                       {canSort ? (
                         <button
                           type="button"
@@ -198,7 +198,7 @@ function CommandsPage() {
             {table.getRowModel().rows.length === 0 && (
               <tr>
                 <td colSpan={columns.length} className="px-4 py-10 text-center text-sm text-ink-subtle">
-                  No commands match your filter.
+                  没有匹配当前筛选条件的命令。
                 </td>
               </tr>
             )}

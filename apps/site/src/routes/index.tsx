@@ -21,66 +21,65 @@ func main() {
 	c := miwifi.NewClient("http://192.168.31.1", "")
 	_, _ = c.Login(context.Background(), "admin-password")
 	st, _ := c.Status(context.Background())
-	fmt.Printf("%s online: %d/%d\\n", st.Hardware.Platform, st.Count.Online, st.Count.All)
+	fmt.Printf("%s 在线设备: %d/%d\\n", st.Hardware.Platform, st.Count.Online, st.Count.All)
 }`;
 
 const FEATURES = [
   {
     icon: Terminal,
-    title: "Zero-dependency Go binary",
-    body: "Standard library HTTP, SHA1/SHA256 challenge auth, and structured --json output across every read command.",
+    title: "零依赖 Go 单二进制",
+    body: "纯标准库实现 HTTP 与 SHA1/SHA256 挑战认证，所有查询命令均支持 --json 便于脚本与自动化编排。",
   },
   {
     icon: KeyRound,
-    title: "Keychain session renewal",
-    body: "Stores admin credentials in macOS Keychain, caches stok with 0600 permissions, and silently re-authenticates on 401.",
+    title: "钥匙串自动续期",
+    body: "macOS 钥匙串安全存储管理密码，本地 0600 缓存 stok，遇到 401 时自动重登刷新，告别手动复制 token。",
   },
   {
     icon: ShieldCheck,
-    title: "Safe dry-run mutations",
-    body: "wifi set merges patches over the live band baseline so untouched fields stay intact; every write supports --dry-run.",
+    title: "安全预览与增量提交",
+    body: "wifi set 先拉取现网配置再合并改动，保留另一频段与未改动参数；全部写入命令均支持 --dry-run 预览。",
   },
   {
     icon: Wifi,
-    title: "Full radio & Mesh control",
-    body: "Inspect 2.4G/5G channels, bandwidth, txpwr, Smart Connect, Wi-Fi 6 (ax), and Mesh leaf node signal metrics.",
+    title: "双频射频与 Mesh 拓扑",
+    body: "一站查看与调整 2.4G/5G 信道、频宽、功率、双频合一、Wi-Fi 6（ax）以及 Mesh 子节点信号状态。",
   },
   {
     icon: Wrench,
-    title: "Name-resolved client ops",
-    body: "Block WAN, restore access, or set QoS speed ceilings by MAC, IPv4, or friendly device name without hunting tables.",
+    title: "按名称与 IP 操作终端",
+    body: "封禁外网、恢复访问或设置 QoS 限速时直接传入设备名、IPv4 或 MAC，自动解析目标设备。",
   },
   {
     icon: Layers,
-    title: "Reusable Go monorepo",
-    body: "packages/miwifi isolates the LuCI client from apps/cli so desktop apps, daemons, and scripts import it directly.",
+    title: "可复用 Go Monorepo",
+    body: "packages/miwifi 将 LuCI 客户端与配置层独立封装，桌面应用、常驻服务和脚本均可以直接引用。",
   },
 ];
 
 function HomePage() {
   return (
     <div className="mx-auto max-w-[1280px] px-6 pb-24">
-      {/* Hero */}
       <section className="pb-16 pt-16 sm:pt-24">
-        <div className="max-w-3xl">
-          <p className="eyebrow mb-4">XIAOMI MIWIFI · GO CLI &amp; SDK</p>
+        <div className="max-w-4xl">
+          <p className="eyebrow mb-4">小米路由器 · GO 命令行与 SDK</p>
           <h1 className="display-xl text-ink">
-            Manage Xiaomi routers from your terminal.
+            用命令行管理小米路由器。
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">
-            Inspect WAN, Wi-Fi, Mesh topology, DHCP leases, and NAT rules with a single zero-dependency Go binary and an importable LuCI client library.
+            零依赖 Go 命令行工具与可复用 LuCI 客户端库，快速查看 WAN、双频 Wi-Fi、Mesh 拓扑、DHCP 静态绑定与端口转发。
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link to="/commands/" className="btn-primary inline-flex min-h-10 items-center gap-2">
-              <span>Browse Commands</span>
+              <span>浏览命令</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link to="/builder/" className="btn-secondary inline-flex min-h-10 items-center gap-2">
-              <span>Command Builder</span>
+              <span>命令生成器</span>
             </Link>
             <Link to="/api/" className="btn-secondary inline-flex min-h-10 items-center gap-2">
-              <span>LuCI API Map</span>
+              <span>LuCI API 映射</span>
             </Link>
           </div>
 
@@ -98,14 +97,13 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Capabilities grid */}
       <section className="border-t border-hairline py-20">
         <div className="mb-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="eyebrow mb-2">CAPABILITIES</p>
-            <h2 className="display-md text-ink">Built for daily network inspection.</h2>
+            <p className="eyebrow mb-2">核心能力</p>
+            <h2 className="display-md text-ink">专为日常局域网运维打磨。</h2>
           </div>
-          <span className="font-mono text-xs text-ink-subtle">21 CLI subcommands · 25 LuCI endpoints</span>
+          <span className="font-mono text-xs text-ink-subtle">21 条 CLI 子命令 · 25 个 LuCI 接口</span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -124,28 +122,27 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Monorepo & Go SDK */}
       <section className="border-t border-hairline py-20">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="eyebrow mb-2">MONOREPO ARCHITECTURE</p>
-            <h2 className="display-md text-ink">One client package, every surface.</h2>
+            <p className="eyebrow mb-2">MONOREPO 架构</p>
+            <h2 className="display-md text-ink">一套客户端，服务所有端。</h2>
             <p className="mt-4 text-sm leading-relaxed text-ink-subtle">
-              Multi-module Go workspace keeps the LuCI transport and Keychain config package clean and zero-dependency while hosting the CLI and TanStack web docs side by side.
+              多模块 Go Workspace 将核心协议与钥匙串封装独立在 packages/miwifi 中，与命令行及官网解耦，后续扩展桌面或移动客户端可直接复用。
             </p>
 
             <div className="mt-6 space-y-2.5 font-mono text-xs">
               <div className="panel-surface flex items-center justify-between rounded-lg px-3.5 py-2.5">
                 <span className="text-ink">packages/miwifi</span>
-                <span className="text-ink-subtle">LuCI client + config/Keychain</span>
+                <span className="font-sans text-ink-subtle">LuCI 客户端与钥匙串配置</span>
               </div>
               <div className="panel-surface flex items-center justify-between rounded-lg px-3.5 py-2.5">
                 <span className="text-ink">apps/cli</span>
-                <span className="text-ink-subtle">miwifi binary &amp; subcommands</span>
+                <span className="font-sans text-ink-subtle">miwifi 命令行程序</span>
               </div>
               <div className="panel-surface flex items-center justify-between rounded-lg px-3.5 py-2.5">
                 <span className="text-ink">apps/site</span>
-                <span className="text-ink-subtle">TanStack Start docs &amp; builder</span>
+                <span className="font-sans text-ink-subtle">TanStack Start 文档与生成器</span>
               </div>
             </div>
           </div>
@@ -153,7 +150,7 @@ function HomePage() {
           <div className="lg:col-span-7">
             <div className="panel-surface overflow-hidden rounded-2xl">
               <div className="flex items-center justify-between border-b border-hairline bg-surface-2 px-4 py-3">
-                <span className="font-mono text-xs text-ink-muted">packages/miwifi — Go SDK</span>
+                <span className="font-mono text-xs text-ink-muted">packages/miwifi — Go SDK 示例</span>
                 <CopyButton text={SDK_SNIPPET} compact />
               </div>
               <pre className="overflow-x-auto bg-canvas/40 p-5 font-mono text-[13px] leading-[1.6] text-ink-muted">
@@ -164,19 +161,18 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Closing CTA */}
       <section className="panel-surface rounded-2xl p-8 sm:p-12">
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-[28px] font-semibold tracking-tight text-ink">
-              Compose router commands safely before running them.
+            <h2 className="text-[26px] font-semibold tracking-tight text-ink">
+              先校验参数，再执行路由器变更。
             </h2>
             <p className="mt-2 text-sm text-ink-subtle">
-              Use the TanStack Form builder to validate Wi-Fi, DHCP, QoS, and NAT flags with --dry-run enabled by default.
+              使用基于 TanStack Form 构建的命令生成器，实时校验 Wi-Fi、DHCP、QoS 与 NAT 参数，默认开启 --dry-run 预览。
             </p>
           </div>
           <Link to="/builder/" className="btn-primary inline-flex min-h-10 shrink-0 items-center gap-2">
-            <span>Launch Builder</span>
+            <span>前往生成器</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

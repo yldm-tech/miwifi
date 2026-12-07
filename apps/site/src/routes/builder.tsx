@@ -14,22 +14,18 @@ interface BuilderValues {
   action: ActionKind;
   dryRun: boolean;
   yes: boolean;
-  // wifi set
   band: "2g" | "5g" | "all";
   ssid: string;
   channel: string;
   bandwidth: string;
   txpwr: "" | "min" | "mid" | "max";
-  // nat add
   natName: string;
   proto: "tcp" | "udp" | "both";
   lanIP: string;
   sport: string;
   dport: string;
-  // dhcp bind
   mac: string;
   deviceName: string;
-  // devices limit
   target: string;
   upKB: string;
   downKB: string;
@@ -145,8 +141,8 @@ function BuilderPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-14">
       <div className="mb-8">
-        <p className="eyebrow mb-2">INTERACTIVE COMPOSER · TANSTACK FORM</p>
-        <h1 className="display-md text-ink">Command Builder</h1>
+        <p className="eyebrow mb-2">交互式编排 · TANSTACK FORM</p>
+        <h1 className="display-md text-ink">命令生成器</h1>
       </div>
 
       <form.Subscribe selector={(s) => s.values}>
@@ -155,7 +151,7 @@ function BuilderPage() {
           return (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="panel-surface rounded-2xl p-6 lg:col-span-7">
-                <div className="mb-6 flex flex-wrap gap-1.5" role="tablist" aria-label="Action type">
+                <div className="mb-6 flex flex-wrap gap-1.5" role="tablist" aria-label="操作类型">
                   {ACTIONS.map((a) => {
                     const active = values.action === a.id;
                     return (
@@ -181,7 +177,7 @@ function BuilderPage() {
                   <form.Field name="host">
                     {(field) => (
                       <label className="block">
-                        <span className="mb-1.5 block text-xs font-medium text-ink-muted">Router Host</span>
+                        <span className="mb-1.5 block text-xs font-medium text-ink-muted">路由器地址</span>
                         <input
                           type="text"
                           value={field.state.value}
@@ -198,15 +194,15 @@ function BuilderPage() {
                       <form.Field name="band">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Band</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">目标频段</span>
                             <select
                               value={field.state.value}
                               onChange={(e) => field.handleChange(e.target.value as BuilderValues["band"])}
                               className="field-input w-full"
                             >
-                              <option value="2g">2.4G (2g)</option>
-                              <option value="5g">5G (5g)</option>
-                              <option value="all">Both (all)</option>
+                              <option value="2g">2.4G（2g）</option>
+                              <option value="5g">5G（5g）</option>
+                              <option value="all">双频同时（all）</option>
                             </select>
                           </label>
                         )}
@@ -215,16 +211,16 @@ function BuilderPage() {
                       <form.Field name="txpwr">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Transmit Power</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">发射功率</span>
                             <select
                               value={field.state.value}
                               onChange={(e) => field.handleChange(e.target.value as BuilderValues["txpwr"])}
                               className="field-input w-full"
                             >
-                              <option value="">Keep current</option>
-                              <option value="min">min</option>
-                              <option value="mid">mid</option>
-                              <option value="max">max</option>
+                              <option value="">保持当前值</option>
+                              <option value="min">节能（min）</option>
+                              <option value="mid">标准（mid）</option>
+                              <option value="max">穿墙（max）</option>
                             </select>
                           </label>
                         )}
@@ -233,12 +229,12 @@ function BuilderPage() {
                       <form.Field name="ssid">
                         {(field) => (
                           <label className="block sm:col-span-2">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">SSID (optional)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Wi-Fi 名称（SSID，留空不变）</span>
                             <input
                               type="text"
                               value={field.state.value}
                               onChange={(e) => field.handleChange(e.target.value)}
-                              placeholder="Leave blank to preserve current SSID"
+                              placeholder="留空则沿用现有 SSID"
                               className="field-input w-full"
                             />
                           </label>
@@ -248,7 +244,7 @@ function BuilderPage() {
                       <form.Field name="channel">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Channel (0 = auto)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">信道（0 表示自动）</span>
                             <input
                               type="text"
                               value={field.state.value}
@@ -262,14 +258,14 @@ function BuilderPage() {
                       <form.Field name="bandwidth">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Bandwidth (MHz)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">频宽（MHz）</span>
                             <select
                               value={field.state.value}
                               onChange={(e) => field.handleChange(e.target.value)}
                               className="field-input w-full font-mono"
                             >
-                              <option value="">Keep current</option>
-                              <option value="0">0 (auto)</option>
+                              <option value="">保持当前值</option>
+                              <option value="0">0（自动）</option>
                               <option value="20">20</option>
                               <option value="40">40</option>
                               <option value="80">80</option>
@@ -286,7 +282,7 @@ function BuilderPage() {
                       <form.Field name="natName">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Rule Name</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">规则名称</span>
                             <input
                               type="text"
                               value={field.state.value}
@@ -300,7 +296,7 @@ function BuilderPage() {
                       <form.Field name="proto">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Protocol</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">协议</span>
                             <select
                               value={field.state.value}
                               onChange={(e) => field.handleChange(e.target.value as BuilderValues["proto"])}
@@ -308,7 +304,7 @@ function BuilderPage() {
                             >
                               <option value="tcp">TCP</option>
                               <option value="udp">UDP</option>
-                              <option value="both">TCP + UDP</option>
+                              <option value="both">TCP 与 UDP</option>
                             </select>
                           </label>
                         )}
@@ -317,12 +313,12 @@ function BuilderPage() {
                       <form.Field
                         name="lanIP"
                         validators={{
-                          onChange: ({ value }) => (IPV4_RE.test(value.trim()) ? undefined : "Enter a valid IPv4 address"),
+                          onChange: ({ value }) => (IPV4_RE.test(value.trim()) ? undefined : "请输入有效的 IPv4 地址"),
                         }}
                       >
                         {(field) => (
                           <label className="block sm:col-span-2">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Target LAN IPv4</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">目标内网 IPv4</span>
                             <input
                               type="text"
                               value={field.state.value}
@@ -341,13 +337,13 @@ function BuilderPage() {
                         validators={{
                           onChange: ({ value }) => {
                             const n = Number(value);
-                            return Number.isInteger(n) && n >= 1 && n <= 65535 ? undefined : "Port must be 1–65535";
+                            return Number.isInteger(n) && n >= 1 && n <= 65535 ? undefined : "端口范围需在 1–65535 之间";
                           },
                         }}
                       >
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">External Port (--sport)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">外部端口（--sport）</span>
                             <input
                               type="number"
                               value={field.state.value}
@@ -366,13 +362,13 @@ function BuilderPage() {
                         validators={{
                           onChange: ({ value }) => {
                             const n = Number(value);
-                            return Number.isInteger(n) && n >= 1 && n <= 65535 ? undefined : "Port must be 1–65535";
+                            return Number.isInteger(n) && n >= 1 && n <= 65535 ? undefined : "端口范围需在 1–65535 之间";
                           },
                         }}
                       >
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Internal Port (--dport)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">内部端口（--dport）</span>
                             <input
                               type="number"
                               value={field.state.value}
@@ -393,12 +389,12 @@ function BuilderPage() {
                       <form.Field
                         name="mac"
                         validators={{
-                          onChange: ({ value }) => (MAC_RE.test(value.trim()) ? undefined : "Format: AA:BB:CC:DD:EE:FF"),
+                          onChange: ({ value }) => (MAC_RE.test(value.trim()) ? undefined : "格式示例：AA:BB:CC:DD:EE:FF"),
                         }}
                       >
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Client MAC</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">终端 MAC 地址</span>
                             <input
                               type="text"
                               value={field.state.value}
@@ -415,12 +411,12 @@ function BuilderPage() {
                       <form.Field
                         name="lanIP"
                         validators={{
-                          onChange: ({ value }) => (IPV4_RE.test(value.trim()) ? undefined : "Enter a valid IPv4 address"),
+                          onChange: ({ value }) => (IPV4_RE.test(value.trim()) ? undefined : "请输入有效的 IPv4 地址"),
                         }}
                       >
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Reserved IPv4</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">分配静态 IPv4</span>
                             <input
                               type="text"
                               value={field.state.value}
@@ -437,7 +433,7 @@ function BuilderPage() {
                       <form.Field name="deviceName">
                         {(field) => (
                           <label className="block sm:col-span-2">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Device Name</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">设备备注名</span>
                             <input
                               type="text"
                               value={field.state.value}
@@ -455,7 +451,7 @@ function BuilderPage() {
                       <form.Field name="target">
                         {(field) => (
                           <label className="block sm:col-span-2">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Target (Name, IP, or MAC)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">目标设备（名称、IP 或 MAC）</span>
                             <input
                               type="text"
                               value={field.state.value}
@@ -469,7 +465,7 @@ function BuilderPage() {
                       <form.Field name="upKB">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Max Upload (KB/s)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">最大上行速率（KB/s）</span>
                             <input
                               type="number"
                               min={0}
@@ -484,7 +480,7 @@ function BuilderPage() {
                       <form.Field name="downKB">
                         {(field) => (
                           <label className="block">
-                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">Max Download (KB/s)</span>
+                            <span className="mb-1.5 block text-xs font-medium text-ink-muted">最大下行速率（KB/s）</span>
                             <input
                               type="number"
                               min={0}
@@ -508,7 +504,7 @@ function BuilderPage() {
                             onChange={(e) => field.handleChange(e.target.checked)}
                             className="h-4 w-4 accent-primary"
                           />
-                          <span>Preview only (--dry-run)</span>
+                          <span>仅预览参数（--dry-run）</span>
                         </label>
                       )}
                     </form.Field>
@@ -523,7 +519,7 @@ function BuilderPage() {
                               onChange={(e) => field.handleChange(e.target.checked)}
                               className="h-4 w-4 accent-primary"
                             />
-                            <span>Skip prompt (--yes)</span>
+                            <span>跳过确认提示（--yes）</span>
                           </label>
                         )}
                       </form.Field>
@@ -537,7 +533,7 @@ function BuilderPage() {
                   <div className="flex items-center justify-between border-b border-hairline bg-surface-2 px-4 py-3">
                     <div className="flex items-center gap-2">
                       <Terminal className="h-4 w-4 text-primary" />
-                      <span className="font-mono text-xs text-ink-muted">Generated Command</span>
+                      <span className="text-xs font-medium text-ink-muted">生成的命令</span>
                     </div>
                     <CopyButton text={generated} compact />
                   </div>
@@ -549,8 +545,8 @@ function BuilderPage() {
                   </pre>
                   <div className="border-t border-hairline px-4 py-3 text-xs text-ink-subtle">
                     {values.dryRun
-                      ? "Dry-run prints the exact merged payload without touching router state."
-                      : "Applying Wi-Fi or firewall changes may briefly interrupt active connections."}
+                      ? "预览模式只打印合并后的请求参数，不会改动路由器配置。"
+                      : "应用 Wi-Fi 或防火墙变更可能会让当前连接短暂中断。"}
                   </div>
                 </div>
               </div>
