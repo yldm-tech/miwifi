@@ -72,14 +72,14 @@ function HomePage() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/commands" className="btn-primary inline-flex min-h-10 items-center gap-2">
+            <Link to="/commands/" className="btn-primary inline-flex min-h-10 items-center gap-2">
               <span>Browse Commands</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link to="/builder" className="btn-secondary inline-flex min-h-10 items-center gap-2">
+            <Link to="/builder/" className="btn-secondary inline-flex min-h-10 items-center gap-2">
               <span>Command Builder</span>
             </Link>
-            <Link to="/api" className="btn-secondary inline-flex min-h-10 items-center gap-2">
+            <Link to="/api/" className="btn-secondary inline-flex min-h-10 items-center gap-2">
               <span>LuCI API Map</span>
             </Link>
           </div>
@@ -175,7 +175,7 @@ function HomePage() {
               Use the TanStack Form builder to validate Wi-Fi, DHCP, QoS, and NAT flags with --dry-run enabled by default.
             </p>
           </div>
-          <Link to="/builder" className="btn-primary inline-flex min-h-10 shrink-0 items-center gap-2">
+          <Link to="/builder/" className="btn-primary inline-flex min-h-10 shrink-0 items-center gap-2">
             <span>Launch Builder</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
