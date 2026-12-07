@@ -74,11 +74,15 @@
     font-size: 14px;
     font-weight: 500;
     line-height: 1.2;
-    transition: background-color 140ms ease;
+    transition: background-color 140ms ease, transform 140ms ease;
   }
 
   .btn-primary:hover {
     background-color: var(--color-primary-hover);
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
   }
 
   .btn-primary:focus-visible {
@@ -95,12 +99,28 @@
     font-size: 14px;
     font-weight: 500;
     line-height: 1.2;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
   }
 
   .btn-secondary:hover {
     background-color: var(--color-surface-2);
     border-color: var(--color-hairline-strong);
+  }
+
+  .btn-secondary:active {
+    transform: scale(0.98);
+  }
+
+  .feature-card-interactive {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease,
+      background-color 220ms ease;
+  }
+
+  .feature-card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-hairline-strong);
+    background-color: var(--color-surface-2);
   }
 
   .btn-secondary:focus-visible {
@@ -146,4 +166,183 @@
   line-height: 1.3;
   letter-spacing: 0.4px;
   color: var(--color-ink-subtle);
+}
+
+/* Background animation layers */
+.bg-grid-field {
+  background-image:
+    linear-gradient(to right, rgba(94, 106, 210, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(94, 106, 210, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 18%, rgba(0, 0, 0, 0.95), transparent 84%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 18%, rgba(0, 0, 0, 0.95), transparent 84%);
+}
+
+.bg-signal-aura {
+  background: radial-gradient(circle, rgba(94, 106, 210, 0.22) 0%, rgba(94, 106, 210, 0.07) 45%, transparent 72%);
+  filter: blur(44px);
+  animation: aura-breathe 10s ease-in-out infinite;
+}
+
+.bg-scan-beam {
+  background: linear-gradient(90deg, transparent 0%, rgba(94, 106, 210, 0.45) 50%, transparent 100%);
+  background-size: 28% 100%;
+  background-repeat: no-repeat;
+  animation: scan-sweep 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  opacity: 0.7;
+}
+
+/* Entrance & micro-interaction animations */
+@keyframes aura-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.07);
+  }
+}
+
+@keyframes scan-sweep {
+  0% {
+    background-position: -35% 0;
+  }
+  100% {
+    background-position: 135% 0;
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes terminal-swap {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes status-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  70%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes command-flash {
+  0% {
+    background-color: rgba(94, 106, 210, 0.16);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.animate-hero-rise {
+  animation: hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-page-enter {
+  animation: page-fade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-terminal-swap {
+  animation: terminal-swap 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-status-ping {
+  animation: status-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-cursor-blink {
+  animation: cursor-blink 1.1s steps(1, end) infinite;
+}
+
+.animate-command-flash {
+  animation: command-flash 500ms ease-out;
+}
+
+.reveal-block {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.terminal-top-sheen {
+  position: relative;
+}
+
+.terminal-top-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 10%, rgba(130, 143, 255, 0.45) 50%, transparent 90%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-signal-aura,
+  .bg-scan-beam,
+  .animate-hero-rise,
+  .animate-page-enter,
+  .animate-terminal-swap,
+  .animate-status-ping,
+  .animate-cursor-blink,
+  .animate-command-flash {
+    animation: none !important;
+  }
+
+  .reveal-block {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

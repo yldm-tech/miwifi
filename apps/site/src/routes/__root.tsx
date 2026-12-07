@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { Menu, Router, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { NetworkBackground } from "../components/NetworkBackground";
 import "../styles.css";
 
 const NAV_ITEMS = [
@@ -64,10 +65,12 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function RootLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 h-14 border-b border-hairline bg-canvas/90 backdrop-blur-md">
+    <div className="relative isolate flex min-h-screen flex-col">
+      <NetworkBackground />
+      <header className="sticky top-0 z-40 h-14 border-b border-hairline bg-canvas/75 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2.5 text-ink">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-on-primary">
@@ -143,11 +146,13 @@ function RootLayout() {
         )}
       </header>
 
-      <main className="flex-1">
-        <Outlet />
+      <main className="relative z-10 flex-1">
+        <div key={pathname} className="animate-page-enter">
+          <Outlet />
+        </div>
       </main>
 
-      <footer className="border-t border-hairline bg-canvas">
+      <footer className="relative z-10 border-t border-hairline bg-canvas/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5 text-xs text-ink-subtle">
             <span className="flex h-5 w-5 items-center justify-center rounded bg-surface-2 text-primary">

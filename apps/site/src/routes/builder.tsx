@@ -529,7 +529,7 @@ function BuilderPage() {
               </div>
 
               <div className="lg:col-span-5">
-                <div className="panel-surface sticky top-20 overflow-hidden rounded-2xl">
+                <div className="panel-surface terminal-top-sheen sticky top-20 overflow-hidden rounded-2xl">
                   <div className="flex items-center justify-between border-b border-hairline bg-surface-2 px-4 py-3">
                     <div className="flex items-center gap-2">
                       <Terminal className="h-4 w-4 text-primary" />
@@ -537,7 +537,10 @@ function BuilderPage() {
                     </div>
                     <CopyButton text={generated} compact />
                   </div>
-                  <pre className="whitespace-pre-wrap break-words bg-canvas/50 p-5 font-mono text-[13px] leading-relaxed text-ink">
+                  <pre
+                    key={generated}
+                    className="animate-command-flash whitespace-pre-wrap break-words bg-canvas/60 p-5 font-mono text-[13px] leading-relaxed text-ink"
+                  >
                     <code>
                       <span className="mr-2 text-primary">$</span>
                       {generated}
