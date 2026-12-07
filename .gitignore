@@ -1,0 +1,4 @@
+/bin/
+/miwifi
+*.test
+.DS_Store
