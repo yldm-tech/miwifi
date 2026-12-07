@@ -1,0 +1,187 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
+import { Menu, Router, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import "../styles.css";
+
+const NAV_ITEMS = [
+  { to: "/", label: "Overview" },
+  { to: "/commands", label: "Commands" },
+  { to: "/builder", label: "Builder" },
+  { to: "/api", label: "LuCI API" },
+] as const;
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "miwifi — CLI & Go SDK for Xiaomi MiWiFi Routers" },
+      {
+        name: "description",
+        content: "Zero-dependency Go CLI and reusable LuCI JSON API client for managing Xiaomi MiWiFi routers.",
+      },
+      { name: "theme-color", content: "#010102" },
+    ],
+    links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap",
+      },
+    ],
+  }),
+  shellComponent: RootDocument,
+  component: RootLayout,
+});
+
+function RootDocument({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 60_000,
+            refetchOnWindowFocus: false,
+          },
+        },
+      }),
+  );
+
+  return (
+    <html lang="en" className="dark">
+      <head>
+        <HeadContent />
+      </head>
+      <body className="min-h-screen bg-canvas text-ink antialiased">
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+function RootLayout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-40 h-14 border-b border-hairline bg-canvas/90 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-6">
+          <Link to="/" className="flex items-center gap-2.5 text-ink">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-on-primary">
+              <Router className="h-4 w-4" />
+            </span>
+            <span className="text-[15px] font-semibold tracking-tight">miwifi</span>
+          </Link>
+
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+            {NAV_ITEMS.map((item) => {
+              const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={
+                    active
+                      ? "rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink"
+                      : "rounded-lg px-3 py-1.5 text-sm text-ink-subtle transition-colors hover:text-ink"
+                  }
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="hidden items-center gap-2 md:flex">
+            <a
+              href="https://github.com/yldm-tech/miwifi"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary inline-flex items-center"
+            >
+              GitHub
+            </a>
+            <Link to="/builder" className="btn-primary inline-flex items-center">
+              Open Builder
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-hairline bg-surface-1 text-ink md:hidden"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div className="border-b border-hairline bg-surface-1 px-6 py-4 md:hidden">
+            <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+              {NAV_ITEMS.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-surface-2 hover:text-ink"
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <a
+                href="https://github.com/yldm-tech/miwifi"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 btn-secondary text-center"
+              >
+                GitHub
+              </a>
+            </nav>
+          </div>
+        )}
+      </header>
+
+      <main className="flex-1">
+        <Outlet />
+      </main>
+
+      <footer className="border-t border-hairline bg-canvas">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5 text-xs text-ink-subtle">
+            <span className="flex h-5 w-5 items-center justify-center rounded bg-surface-2 text-primary">
+              <Router className="h-3 w-3" />
+            </span>
+            <span className="font-medium text-ink-muted">miwifi</span>
+            <span>·</span>
+            <span>Go monorepo for Xiaomi MiWiFi routers</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-5 text-xs text-ink-subtle">
+            <Link to="/commands" className="hover:text-ink">
+              Commands
+            </Link>
+            <Link to="/builder" className="hover:text-ink">
+              Builder
+            </Link>
+            <Link to="/api" className="hover:text-ink">
+              LuCI API
+            </Link>
+            <a
+              href="https://github.com/yldm-tech/miwifi"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-ink"
+            >
+              github.com/yldm-tech/miwifi
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

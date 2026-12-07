@@ -1,4 +1,4 @@
-.PHONY: test vet build install
+.PHONY: test vet build install site-dev site-build
 
 BIN_DIR ?= $(HOME)/.local/bin
 
@@ -16,3 +16,9 @@ build:
 install:
 	mkdir -p $(BIN_DIR)
 	go build -o $(BIN_DIR)/miwifi ./apps/cli/cmd/miwifi
+
+site-dev:
+	pnpm --dir apps/site dev
+
+site-build:
+	pnpm --dir apps/site build

@@ -6,10 +6,12 @@ A Go monorepo for managing Xiaomi MiWiFi routers via their LuCI JSON API.
 
 ```text
 miwifi/
+├── DESIGN.md
 ├── go.work
 ├── Makefile
 ├── apps/
-│   └── cli/          # miwifi CLI (cmd/miwifi + internal/cli)
+│   ├── cli/          # miwifi CLI (cmd/miwifi + internal/cli)
+│   └── site/         # TanStack Start website (Router, Query, Table, Form)
 └── packages/
     └── miwifi/       # Reusable zero-dependency Go client and config/Keychain helpers
 ```
@@ -20,6 +22,8 @@ miwifi/
 make install          # installs to ~/.local/bin/miwifi
 make test             # runs tests across all workspace modules
 make vet              # runs go vet across all workspace modules
+make site-dev         # runs the TanStack Start website locally
+make site-build       # prerenders the TanStack Start website
 ```
 
 ## Authentication
