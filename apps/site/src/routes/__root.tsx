@@ -1,14 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, HeadContent, Link, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import { Menu, Router, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import "../styles.css";
 
 const NAV_ITEMS = [
   { to: "/", label: "Overview" },
-  { to: "/commands", label: "Commands" },
-  { to: "/builder", label: "Builder" },
-  { to: "/api", label: "LuCI API" },
+  { to: "/commands/", label: "Commands" },
+  { to: "/builder/", label: "Builder" },
+  { to: "/api/", label: "LuCI API" },
 ] as const;
 
 export const Route = createRootRoute({
@@ -64,7 +64,6 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function RootLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -78,22 +77,19 @@ function RootLayout() {
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => {
-              const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={
-                    active
-                      ? "rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink"
-                      : "rounded-lg px-3 py-1.5 text-sm text-ink-subtle transition-colors hover:text-ink"
-                  }
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeOptions={{ exact: item.to === "/" }}
+                activeProps={{ className: "rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink" }}
+                inactiveProps={{
+                  className: "rounded-lg px-3 py-1.5 text-sm text-ink-subtle transition-colors hover:text-ink",
+                }}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
           <div className="hidden items-center gap-2 md:flex">
@@ -105,7 +101,7 @@ function RootLayout() {
             >
               GitHub
             </a>
-            <Link to="/builder" className="btn-primary inline-flex items-center">
+            <Link to="/builder/" className="btn-primary inline-flex items-center">
               Open Builder
             </Link>
           </div>
@@ -162,13 +158,13 @@ function RootLayout() {
             <span>Go monorepo for Xiaomi MiWiFi routers</span>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-xs text-ink-subtle">
-            <Link to="/commands" className="hover:text-ink">
+            <Link to="/commands/" className="hover:text-ink">
               Commands
             </Link>
-            <Link to="/builder" className="hover:text-ink">
+            <Link to="/builder/" className="hover:text-ink">
               Builder
             </Link>
-            <Link to="/api" className="hover:text-ink">
+            <Link to="/api/" className="hover:text-ink">
               LuCI API
             </Link>
             <a
