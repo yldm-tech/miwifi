@@ -14,8 +14,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/yldm-ai/miwifi/internal/config"
-	"github.com/yldm-ai/miwifi/internal/miwifi"
+	"github.com/yldm-tech/miwifi/internal/config"
+	"github.com/yldm-tech/miwifi/internal/miwifi"
 )
 
 // App holds global flags and IO streams for the CLI.
@@ -52,7 +52,7 @@ func (a *App) Execute(ctx context.Context, args []string) error {
 	if v := strings.TrimSpace(os.Getenv("MIWIFI_HOST")); v != "" {
 		defaultHost = v
 	}
-	fs.StringVar(&a.Host, "host", defaultHost, "router URL (e.g. http://192.168.88.1)")
+	fs.StringVar(&a.Host, "host", defaultHost, "router URL (e.g. http://192.168.31.1)")
 	fs.StringVar(&a.Stok, "stok", strings.TrimSpace(os.Getenv("MIWIFI_STOK")), "LuCI session token (optional)")
 	fs.StringVar(&a.Password, "password", os.Getenv("MIWIFI_PASSWORD"), "router admin password (optional)")
 	fs.BoolVar(&a.JSON, "json", false, "output raw JSON")
