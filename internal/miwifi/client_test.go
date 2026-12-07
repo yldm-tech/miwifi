@@ -13,7 +13,7 @@ func TestHashPassword(t *testing.T) {
 	// Verify SHA1 double-hash matches MiWiFi web JS:
 	// sha1(nonce + sha1(pwd + key))
 	key := DefaultPublicKey
-	nonce := "0_84:2f:57:4b:78:da_1700000000_1234"
+	nonce := "0_aa:bb:cc:dd:ee:ff_1700000000_1234"
 	gotSHA1 := HashPassword("secret", key, nonce, false)
 	if len(gotSHA1) != 40 {
 		t.Fatalf("expected 40-char sha1 hex, got %d (%q)", len(gotSHA1), gotSHA1)

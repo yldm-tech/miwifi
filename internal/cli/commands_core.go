@@ -12,8 +12,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/yldm-ai/miwifi/internal/config"
-	"github.com/yldm-ai/miwifi/internal/miwifi"
+	"github.com/yldm-tech/miwifi/internal/config"
+	"github.com/yldm-tech/miwifi/internal/miwifi"
 )
 
 func (a *App) bindCommonFlags(fs *flag.FlagSet) {

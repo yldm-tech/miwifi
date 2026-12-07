@@ -13,7 +13,7 @@ func TestCLIReadAndDryRunCommands(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/cgi-bin/luci/api/xqsystem/init_info":
-			w.Write([]byte(`{"code":0,"hardware":"RA72","romversion":"1.0.122","routername":"xiaomo"}`))
+			w.Write([]byte(`{"code":0,"hardware":"RA72","romversion":"1.0.122","routername":"miwifi"}`))
 		case "/cgi-bin/luci/;stok=tok123/api/xqnetwork/wifi_detail_all":
 			w.Write([]byte(`{"code":0,"bsd":0,"info":[
 				{"status":"1","ssid":"Home2G","password":"secret123","encryption":"mixed-psk","channel":"0","bandwidth":"0","hidden":"0","txpwr":"max","ax":"1","channelInfo":{"channel":6,"bandwidth":40}},
@@ -21,8 +21,8 @@ func TestCLIReadAndDryRunCommands(t *testing.T) {
 			]}`))
 		case "/cgi-bin/luci/;stok=tok123/api/misystem/devicelist":
 			w.Write([]byte(`{"code":0,"list":[
-				{"mac":"AA:BB:CC:DD:EE:01","name":"MacBook","online":1,"authority":{"wan":1},"ip":[{"ip":"192.168.88.10","active":1}],"statistics":{"downspeed":"1024","upspeed":"512","online":"3600"}},
-				{"mac":"AA:BB:CC:DD:EE:02","name":"OldPhone","online":0,"authority":{"wan":0},"ip":[{"ip":"192.168.88.11","active":0}],"statistics":{"downspeed":"0","upspeed":"0","online":"0"}}
+				{"mac":"AA:BB:CC:DD:EE:01","name":"MacBook","online":1,"authority":{"wan":1},"ip":[{"ip":"192.168.31.10","active":1}],"statistics":{"downspeed":"1024","upspeed":"512","online":"3600"}},
+				{"mac":"AA:BB:CC:DD:EE:02","name":"OldPhone","online":0,"authority":{"wan":0},"ip":[{"ip":"192.168.31.11","active":0}],"statistics":{"downspeed":"0","upspeed":"0","online":"0"}}
 			]}`))
 		default:
 			http.NotFound(w, r)

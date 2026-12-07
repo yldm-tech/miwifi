@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/yldm-ai/miwifi/internal/cli"
+	"github.com/yldm-tech/miwifi/internal/cli"
 )
 
 func main() {

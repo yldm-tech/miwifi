@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	DefaultHost     = "http://192.168.88.1"
+	DefaultHost     = "http://192.168.31.1"
 	keychainService = "miwifi-cli"
 )
 
