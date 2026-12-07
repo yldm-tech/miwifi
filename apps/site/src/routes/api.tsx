@@ -39,7 +39,7 @@ function APIPage() {
   const columns = useMemo(
     () => [
       columnHelper.accessor("method", {
-        header: "Method",
+        header: "方法",
         cell: (info) => (
           <span
             className={
@@ -53,23 +53,23 @@ function APIPage() {
         ),
       }),
       columnHelper.accessor("path", {
-        header: "LuCI Endpoint",
-        cell: (info) => <code className="font-mono text-[13px] text-ink">{info.getValue()}</code>,
+        header: "LuCI 接口路径",
+        cell: (info) => <code className="whitespace-nowrap font-mono text-[13px] text-ink">{info.getValue()}</code>,
       }),
       columnHelper.accessor("auth", {
-        header: "Auth",
+        header: "鉴权",
         cell: (info) => (
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-mono text-[11px] text-ink-muted">
-            {info.getValue()}
+          <span className="whitespace-nowrap rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] text-ink-muted">
+            {info.getValue() === "public" ? "公开" : "stok"}
           </span>
         ),
       }),
       columnHelper.accessor("sdkMethod", {
-        header: "Go SDK",
+        header: "Go SDK 方法",
         cell: (info) => <code className="font-mono text-xs text-ink-muted">{info.getValue()}</code>,
       }),
       columnHelper.accessor("purpose", {
-        header: "Purpose",
+        header: "用途",
         enableSorting: false,
         cell: (info) => <span className="text-sm text-ink-subtle">{info.getValue()}</span>,
       }),
@@ -102,8 +102,8 @@ function APIPage() {
     <div className="mx-auto max-w-[1280px] px-6 py-14">
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="eyebrow mb-2">MIWIFI LUCI PROTOCOL · TANSTACK QUERY &amp; TABLE</p>
-          <h1 className="display-md text-ink">LuCI API Map</h1>
+          <p className="eyebrow mb-2">MIWIFI LUCI 协议 · TANSTACK QUERY &amp; TABLE</p>
+          <h1 className="display-md text-ink">LuCI API 映射</h1>
         </div>
 
         <div className="relative w-full max-w-sm">
@@ -112,15 +112,15 @@ function APIPage() {
             type="search"
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder="Search endpoint path, SDK method..."
-            aria-label="Search endpoints"
+            placeholder="搜索接口路径、SDK 方法或用途..."
+            aria-label="搜索接口"
             className="field-input w-full pl-9"
           />
         </div>
       </div>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5" role="tablist" aria-label="HTTP method filter">
+        <div className="flex gap-1.5" role="tablist" aria-label="HTTP 方法筛选">
           {(["ALL", "GET", "POST"] as const).map((m) => (
             <button
               key={m}
@@ -130,16 +130,16 @@ function APIPage() {
               onClick={() => setMethodFilter(m)}
               className={
                 methodFilter === m
-                  ? "rounded-full bg-surface-2 px-3.5 py-1.5 font-mono text-xs font-medium text-ink"
-                  : "rounded-full px-3.5 py-1.5 font-mono text-xs text-ink-subtle transition-colors hover:text-ink"
+                  ? "rounded-full bg-surface-2 px-3.5 py-1.5 text-xs font-medium text-ink"
+                  : "rounded-full px-3.5 py-1.5 text-xs text-ink-subtle transition-colors hover:text-ink"
               }
             >
-              {m}
+              {m === "ALL" ? "全部" : m}
             </button>
           ))}
         </div>
         <span className="font-mono text-xs text-ink-subtle">
-          Base URL: /cgi-bin/luci/;stok=&lt;token&gt;/api/...
+          基础路径：/cgi-bin/luci/;stok=&lt;token&gt;/api/...
         </span>
       </div>
 
@@ -149,7 +149,7 @@ function APIPage() {
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} className="border-b border-hairline bg-surface-2 text-xs font-medium text-ink-subtle">
                 {hg.headers.map((header) => (
-                  <th key={header.id} className="px-4 py-3">
+                  <th key={header.id} className="whitespace-nowrap px-4 py-3">
                     {header.column.getCanSort() ? (
                       <button
                         type="button"

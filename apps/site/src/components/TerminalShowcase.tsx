@@ -24,11 +24,11 @@ export function TerminalShowcase() {
           <span className="font-mono text-xs text-ink-muted">miwifi</span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            Keychain session active
+            钥匙串会话有效
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="CLI output previews">
+        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="命令行输出示例">
           {samples.map((sample) => {
             const selected = sample.id === active.id;
             return (

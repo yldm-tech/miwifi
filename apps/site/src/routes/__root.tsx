@@ -5,9 +5,9 @@ import { useState, type ReactNode } from "react";
 import "../styles.css";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Overview" },
-  { to: "/commands/", label: "Commands" },
-  { to: "/builder/", label: "Builder" },
+  { to: "/", label: "概览" },
+  { to: "/commands/", label: "命令速查" },
+  { to: "/builder/", label: "命令生成器" },
   { to: "/api/", label: "LuCI API" },
 ] as const;
 
@@ -16,10 +16,10 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "miwifi — CLI & Go SDK for Xiaomi MiWiFi Routers" },
+      { title: "miwifi — 小米路由器命令行工具与 Go SDK" },
       {
         name: "description",
-        content: "Zero-dependency Go CLI and reusable LuCI JSON API client for managing Xiaomi MiWiFi routers.",
+        content: "零依赖 Go 编写的小米路由器命令行管理工具与可复用 LuCI JSON API 客户端库。",
       },
       { name: "theme-color", content: "#010102" },
     ],
@@ -50,7 +50,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   );
 
   return (
-    <html lang="en" className="dark">
+    <html lang="zh-CN" className="dark">
       <head>
         <HeadContent />
       </head>
@@ -76,7 +76,7 @@ function RootLayout() {
             <span className="text-[15px] font-semibold tracking-tight">miwifi</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.to}
@@ -102,7 +102,7 @@ function RootLayout() {
               GitHub
             </a>
             <Link to="/builder/" className="btn-primary inline-flex items-center">
-              Open Builder
+              打开生成器
             </Link>
           </div>
 
@@ -110,7 +110,7 @@ function RootLayout() {
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-hairline bg-surface-1 text-ink md:hidden"
             onClick={() => setMenuOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
+            aria-label="切换导航菜单"
             aria-expanded={menuOpen}
           >
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -119,7 +119,7 @@ function RootLayout() {
 
         {menuOpen && (
           <div className="border-b border-hairline bg-surface-1 px-6 py-4 md:hidden">
-            <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+            <nav className="flex flex-col gap-1" aria-label="移动端导航">
               {NAV_ITEMS.map((item) => (
                 <Link
                   key={item.to}
@@ -155,14 +155,14 @@ function RootLayout() {
             </span>
             <span className="font-medium text-ink-muted">miwifi</span>
             <span>·</span>
-            <span>Go monorepo for Xiaomi MiWiFi routers</span>
+            <span>小米路由器 Go Monorepo</span>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-xs text-ink-subtle">
             <Link to="/commands/" className="hover:text-ink">
-              Commands
+              命令速查
             </Link>
             <Link to="/builder/" className="hover:text-ink">
-              Builder
+              命令生成器
             </Link>
             <Link to="/api/" className="hover:text-ink">
               LuCI API

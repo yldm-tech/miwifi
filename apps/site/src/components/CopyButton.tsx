@@ -7,7 +7,7 @@ interface CopyButtonProps {
   compact?: boolean;
 }
 
-export function CopyButton({ text, label = "Copy", compact = false }: CopyButtonProps) {
+export function CopyButton({ text, label = "复制", compact = false }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -24,15 +24,15 @@ export function CopyButton({ text, label = "Copy", compact = false }: CopyButton
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={copied ? "Copied" : label}
+      aria-label={copied ? "已复制" : label}
       className={
         compact
-          ? "inline-flex items-center gap-1.5 rounded-md border border-hairline bg-surface-2 px-2 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
-          : "inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+          ? "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-hairline bg-surface-2 px-2 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+          : "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
       }
     >
       {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
-      <span>{copied ? "Copied" : label}</span>
+      <span>{copied ? "已复制" : label}</span>
     </button>
   );
 }
