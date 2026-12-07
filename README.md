@@ -1,6 +1,13 @@
-# miwifi
+<p align="center">
+  <img src="assets/logo.svg" alt="miwifi logo" width="88" height="88" />
+</p>
 
-A Go monorepo for managing Xiaomi MiWiFi routers via their LuCI JSON API.
+<h1 align="center">miwifi</h1>
+
+<p align="center">
+  A Go monorepo for managing Xiaomi MiWiFi routers via their LuCI JSON API.<br/>
+  <a href="https://yldm-tech.github.io/miwifi/">Website &amp; Command Builder</a>
+</p>
 
 ## Layout
 
@@ -9,6 +16,9 @@ miwifi/
 ├── DESIGN.md
 ├── go.work
 ├── Makefile
+├── assets/
+│   ├── logo.svg      # Primary square brand mark
+│   └── logo-mark.svg # Monochrome transparent symbol
 ├── apps/
 │   ├── cli/          # miwifi CLI (cmd/miwifi + internal/cli)
 │   └── site/         # TanStack Start website (Router, Query, Table, Form)

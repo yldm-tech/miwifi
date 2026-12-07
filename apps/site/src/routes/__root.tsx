@@ -1,9 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, HeadContent, Link, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
-import { Menu, Router, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { BrandMark } from "../components/BrandMark";
 import { NetworkBackground } from "../components/NetworkBackground";
 import "../styles.css";
+
+const BASE = import.meta.env.BASE_URL;
+const SITE_URL = "https://yldm-tech.github.io/miwifi/";
 
 const NAV_ITEMS = [
   { to: "/", label: "概览" },
@@ -23,8 +27,16 @@ export const Route = createRootRoute({
         content: "零依赖 Go 编写的小米路由器命令行管理工具与可复用 LuCI JSON API 客户端库。",
       },
       { name: "theme-color", content: "#010102" },
+      { property: "og:type", content: "website" },
+      { property: "og:title", content: "miwifi — 小米路由器命令行工具与 Go SDK" },
+      { property: "og:description", content: "零依赖 Go 编写的小米路由器命令行管理工具与可复用 LuCI JSON API 客户端库。" },
+      { property: "og:image", content: `${SITE_URL}og.png` },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${SITE_URL}og.png` },
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: `${BASE}favicon.svg` },
+      { rel: "apple-touch-icon", sizes: "180x180", href: `${BASE}apple-touch-icon.png` },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -72,10 +84,8 @@ function RootLayout() {
       <NetworkBackground />
       <header className="sticky top-0 z-40 h-14 border-b border-hairline bg-canvas/75 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-6">
-          <Link to="/" className="flex items-center gap-2.5 text-ink">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-on-primary">
-              <Router className="h-4 w-4" />
-            </span>
+          <Link to="/" className="group flex items-center gap-2.5 text-ink">
+            <BrandMark className="h-7 w-7 transition-transform duration-150 group-hover:scale-105" />
             <span className="text-[15px] font-semibold tracking-tight">miwifi</span>
           </Link>
 
@@ -155,9 +165,7 @@ function RootLayout() {
       <footer className="relative z-10 border-t border-hairline bg-canvas/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5 text-xs text-ink-subtle">
-            <span className="flex h-5 w-5 items-center justify-center rounded bg-surface-2 text-primary">
-              <Router className="h-3 w-3" />
-            </span>
+            <BrandMark className="h-5 w-5" />
             <span className="font-medium text-ink-muted">miwifi</span>
             <span>·</span>
             <span>小米路由器 Go Monorepo</span>
