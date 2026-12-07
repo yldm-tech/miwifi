@@ -14,8 +14,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/yldm-tech/miwifi/internal/config"
-	"github.com/yldm-tech/miwifi/internal/miwifi"
+	"github.com/yldm-tech/miwifi/packages/miwifi"
+	"github.com/yldm-tech/miwifi/packages/miwifi/config"
 )
 
 // App holds global flags and IO streams for the CLI.

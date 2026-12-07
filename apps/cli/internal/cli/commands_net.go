@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/yldm-tech/miwifi/internal/miwifi"
+	"github.com/yldm-tech/miwifi/packages/miwifi"
 )
 
 func (a *App) cmdDevices(ctx context.Context, args []string) error {
