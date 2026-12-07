@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, KeyRound, Layers, ShieldCheck, Terminal, Wifi, Wrench } from "lucide-react";
 import { CopyButton } from "../components/CopyButton";
+import { Reveal } from "../components/Reveal";
 import { TerminalShowcase } from "../components/TerminalShowcase";
 
 export const Route = createFileRoute("/")({
@@ -62,18 +63,23 @@ function HomePage() {
     <div className="mx-auto max-w-[1280px] px-6 pb-24">
       <section className="pb-16 pt-16 sm:pt-24">
         <div className="max-w-4xl">
-          <p className="eyebrow mb-4">小米路由器 · GO 命令行与 SDK</p>
-          <h1 className="display-xl text-ink">
+          <p className="eyebrow animate-hero-rise mb-4" style={{ animationDelay: "0ms" }}>
+            小米路由器 · GO 命令行与 SDK
+          </p>
+          <h1 className="display-xl animate-hero-rise text-ink" style={{ animationDelay: "60ms" }}>
             用命令行管理小米路由器。
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">
+          <p
+            className="animate-hero-rise mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted"
+            style={{ animationDelay: "120ms" }}
+          >
             零依赖 Go 命令行工具与可复用 LuCI 客户端库，快速查看 WAN、双频 Wi-Fi、Mesh 拓扑、DHCP 静态绑定与端口转发。
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/commands/" className="btn-primary inline-flex min-h-10 items-center gap-2">
+          <div className="animate-hero-rise mt-8 flex flex-wrap items-center gap-3" style={{ animationDelay: "180ms" }}>
+            <Link to="/commands/" className="btn-primary group inline-flex min-h-10 items-center gap-2">
               <span>浏览命令</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
             </Link>
             <Link to="/builder/" className="btn-secondary inline-flex min-h-10 items-center gap-2">
               <span>命令生成器</span>
@@ -83,7 +89,10 @@ function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface-1 px-4 py-3">
+          <div
+            className="animate-hero-rise mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface-1/90 px-4 py-3 backdrop-blur-sm"
+            style={{ animationDelay: "240ms" }}
+          >
             <code className="overflow-x-auto font-mono text-[13px] text-ink-muted">
               <span className="mr-2 text-primary">$</span>
               {INSTALL_CMD}
@@ -92,31 +101,35 @@ function HomePage() {
           </div>
         </div>
 
-        <div className="mt-12">
+        <div className="animate-hero-rise mt-12" style={{ animationDelay: "300ms" }}>
           <TerminalShowcase />
         </div>
       </section>
 
       <section className="border-t border-hairline py-20">
-        <div className="mb-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="eyebrow mb-2">核心能力</p>
-            <h2 className="display-md text-ink">专为日常局域网运维打磨。</h2>
+        <Reveal>
+          <div className="mb-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow mb-2">核心能力</p>
+              <h2 className="display-md text-ink">专为日常局域网运维打磨。</h2>
+            </div>
+            <span className="font-mono text-xs text-ink-subtle">21 条 CLI 子命令 · 25 个 LuCI 接口</span>
           </div>
-          <span className="font-mono text-xs text-ink-subtle">21 条 CLI 子命令 · 25 个 LuCI 接口</span>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f) => {
+          {FEATURES.map((f, idx) => {
             const Icon = f.icon;
             return (
-              <div key={f.title} className="panel-surface rounded-xl p-6">
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-hairline bg-surface-2 text-primary">
-                  <Icon className="h-4 w-4" />
+              <Reveal key={f.title} delay={idx * 55}>
+                <div className="panel-surface feature-card-interactive group h-full rounded-xl p-6">
+                  <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-hairline bg-surface-2 text-primary transition-colors duration-200 group-hover:border-primary/40 group-hover:bg-surface-3">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <h3 className="text-[18px] font-medium tracking-tight text-ink">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-subtle">{f.body}</p>
                 </div>
-                <h3 className="text-[18px] font-medium tracking-tight text-ink">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-subtle">{f.body}</p>
-              </div>
+              </Reveal>
             );
           })}
         </div>
@@ -124,7 +137,7 @@ function HomePage() {
 
       <section className="border-t border-hairline py-20">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          <Reveal className="lg:col-span-5">
             <p className="eyebrow mb-2">MONOREPO 架构</p>
             <h2 className="display-md text-ink">一套客户端，服务所有端。</h2>
             <p className="mt-4 text-sm leading-relaxed text-ink-subtle">
@@ -132,51 +145,53 @@ function HomePage() {
             </p>
 
             <div className="mt-6 space-y-2.5 font-mono text-xs">
-              <div className="panel-surface flex items-center justify-between rounded-lg px-3.5 py-2.5">
+              <div className="panel-surface feature-card-interactive flex items-center justify-between rounded-lg px-3.5 py-2.5">
                 <span className="text-ink">packages/miwifi</span>
                 <span className="font-sans text-ink-subtle">LuCI 客户端与钥匙串配置</span>
               </div>
-              <div className="panel-surface flex items-center justify-between rounded-lg px-3.5 py-2.5">
+              <div className="panel-surface feature-card-interactive flex items-center justify-between rounded-lg px-3.5 py-2.5">
                 <span className="text-ink">apps/cli</span>
                 <span className="font-sans text-ink-subtle">miwifi 命令行程序</span>
               </div>
-              <div className="panel-surface flex items-center justify-between rounded-lg px-3.5 py-2.5">
+              <div className="panel-surface feature-card-interactive flex items-center justify-between rounded-lg px-3.5 py-2.5">
                 <span className="text-ink">apps/site</span>
                 <span className="font-sans text-ink-subtle">TanStack Start 文档与生成器</span>
               </div>
             </div>
-          </div>
+          </Reveal>
 
-          <div className="lg:col-span-7">
-            <div className="panel-surface overflow-hidden rounded-2xl">
+          <Reveal delay={100} className="lg:col-span-7">
+            <div className="panel-surface terminal-top-sheen overflow-hidden rounded-2xl">
               <div className="flex items-center justify-between border-b border-hairline bg-surface-2 px-4 py-3">
                 <span className="font-mono text-xs text-ink-muted">packages/miwifi — Go SDK 示例</span>
                 <CopyButton text={SDK_SNIPPET} compact />
               </div>
-              <pre className="overflow-x-auto bg-canvas/40 p-5 font-mono text-[13px] leading-[1.6] text-ink-muted">
+              <pre className="overflow-x-auto bg-canvas/55 p-5 font-mono text-[13px] leading-[1.6] text-ink-muted">
                 <code>{SDK_SNIPPET}</code>
               </pre>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      <section className="panel-surface rounded-2xl p-8 sm:p-12">
-        <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-[26px] font-semibold tracking-tight text-ink">
-              先校验参数，再执行路由器变更。
-            </h2>
-            <p className="mt-2 text-sm text-ink-subtle">
-              使用基于 TanStack Form 构建的命令生成器，实时校验 Wi-Fi、DHCP、QoS 与 NAT 参数，默认开启 --dry-run 预览。
-            </p>
+      <Reveal>
+        <section className="panel-surface terminal-top-sheen rounded-2xl p-8 sm:p-12">
+          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-[26px] font-semibold tracking-tight text-ink">
+                先校验参数，再执行路由器变更。
+              </h2>
+              <p className="mt-2 text-sm text-ink-subtle">
+                使用基于 TanStack Form 构建的命令生成器，实时校验 Wi-Fi、DHCP、QoS 与 NAT 参数，默认开启 --dry-run 预览。
+              </p>
+            </div>
+            <Link to="/builder/" className="btn-primary group inline-flex min-h-10 shrink-0 items-center gap-2">
+              <span>前往生成器</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </Link>
           </div>
-          <Link to="/builder/" className="btn-primary inline-flex min-h-10 shrink-0 items-center gap-2">
-            <span>前往生成器</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
+        </section>
+      </Reveal>
     </div>
   );
 }
