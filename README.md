@@ -1,17 +1,25 @@
 # miwifi
 
-A zero-dependency Go CLI for managing Xiaomi MiWiFi routers via their LuCI JSON API.
+A Go monorepo for managing Xiaomi MiWiFi routers via their LuCI JSON API.
 
-## Install
+## Layout
 
-```bash
-go install github.com/yldm-tech/miwifi/cmd/miwifi@latest
+```text
+miwifi/
+├── go.work
+├── Makefile
+├── apps/
+│   └── cli/          # miwifi CLI (cmd/miwifi + internal/cli)
+└── packages/
+    └── miwifi/       # Reusable zero-dependency Go client and config/Keychain helpers
 ```
 
-Or build locally:
+## Build & Install
 
 ```bash
-go build -o ~/.local/bin/miwifi ./cmd/miwifi
+make install          # installs to ~/.local/bin/miwifi
+make test             # runs tests across all workspace modules
+make vet              # runs go vet across all workspace modules
 ```
 
 ## Authentication
