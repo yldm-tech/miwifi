@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -143,5 +144,46 @@ func TestBuildSetAllWiFiParamsPreservesOtherBand(t *testing.T) {
 	}
 	if form.Get("ssid2") != "Studio-5G" || form.Get("hidden2") != "1" || form.Get("pwd2") != "pw2" || form.Get("channel2") != "36" {
 		t.Fatalf("5G band patch mismatch: %v", form)
+	}
+}
+
+func TestMeshScanAddAndStatusRequests(t *testing.T) {
+	var addForm url.Values
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/scan_mesh_node":
+			w.Write([]byte(`{"code":0,"list":[{"mac":"44:F7:70:28:14:18","rssi":-42,"ssid":"Xiaomi_1418","model":"RD03"}]}`))
+		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/add_mesh_node":
+			if r.Method != http.MethodPost {
+				t.Errorf("add_mesh_node method = %s, want POST", r.Method)
+			}
+			r.ParseForm()
+			addForm = r.PostForm
+			w.Write([]byte(`{"code":0}`))
+		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/get_addnode_status":
+			if got := r.URL.Query().Get("mac"); got != "44:F7:70:28:14:18" {
+				t.Errorf("get_addnode_status mac = %q", got)
+			}
+			w.Write([]byte(`{"code":0,"status":3}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL, "tok")
+	list, err := c.ScanMeshNodes(context.Background())
+	if err != nil || len(list) != 1 || list[0].Model != "RD03" || int64(list[0].RSSI) != -42 {
+		t.Fatalf("ScanMeshNodes = %+v, %v", list, err)
+	}
+	if err := c.AddMeshNode(context.Background(), "44:f7:70:28:14:18", "书房"); err != nil {
+		t.Fatal(err)
+	}
+	if addForm.Get("mac") != "44:F7:70:28:14:18" || addForm.Get("locate") != "书房" {
+		t.Fatalf("add_mesh_node form = %v", addForm)
+	}
+	st, err := c.MeshAddStatus(context.Background(), "44:f7:70:28:14:18")
+	if err != nil || st != MeshAddExtending || st.Done() {
+		t.Fatalf("MeshAddStatus = %v, %v", st, err)
 	}
 }

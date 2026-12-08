@@ -230,6 +230,26 @@ export const CLI_COMMANDS: CLICommand[] = [
     example: "miwifi reboot --yes",
   },
   {
+    id: "mesh-scan",
+    command: "miwifi mesh scan",
+    category: "状态",
+    mode: "read",
+    supportsJSON: true,
+    supportsDryRun: false,
+    summary: "搜索可加入 Mesh 的节点，信号弱于 -60 dBm 时提示靠近主路由；节点需处于恢复出厂状态。",
+    example: "miwifi mesh scan",
+  },
+  {
+    id: "mesh-add",
+    command: "miwifi mesh add",
+    category: "系统",
+    mode: "write",
+    supportsJSON: true,
+    supportsDryRun: true,
+    summary: "把扫描到的节点加入 Mesh 并等待组网完成；5G 关闭或已满 9 个节点时拒绝执行。",
+    example: "miwifi mesh add 44:F7:70:28:14:1B --location 书房",
+  },
+  {
     id: "mesh-reboot",
     command: "miwifi mesh reboot",
     category: "系统",
@@ -276,6 +296,9 @@ export const LUCI_ENDPOINTS: LuCIEndpoint[] = [
   { id: "delete_redirect", method: "POST", path: "/api/xqnetwork/delete_redirect", auth: "stok", cliCommand: "nat del", sdkMethod: "Client.DeletePortForward(ctx, port, proto)", purpose: "按外部端口与协议删除 NAT 转发规则" },
   { id: "redirect_apply", method: "GET", path: "/api/xqnetwork/redirect_apply", auth: "stok", cliCommand: "nat apply", sdkMethod: "Client.ApplyPortForward(ctx)", purpose: "重载防火墙使端口转发规则生效" },
   { id: "topo_graph", method: "GET", path: "/api/misystem/topo_graph", auth: "stok", cliCommand: "mesh", sdkMethod: "Client.TopoGraph(ctx)", purpose: "获取主路由与 Mesh 子节点拓扑及信号强度" },
+  { id: "scan_mesh_node", method: "GET", path: "/api/xqnetwork/scan_mesh_node", auth: "stok", cliCommand: "mesh scan", sdkMethod: "Client.ScanMeshNodes(ctx)", purpose: "搜索可加入 Mesh 的未配置节点（MAC、SSID、型号、信号）" },
+  { id: "add_mesh_node", method: "POST", path: "/api/xqnetwork/add_mesh_node", auth: "stok", cliCommand: "mesh add", sdkMethod: "Client.AddMeshNode(ctx, mac, location)", purpose: "开始把节点加入 Mesh，参数 mac 与 locate（房间名）" },
+  { id: "get_addnode_status", method: "GET", path: "/api/xqnetwork/get_addnode_status", auth: "stok", cliCommand: "mesh add", sdkMethod: "Client.MeshAddStatus(ctx, mac)", purpose: "查询添加进度：0 成功、1 连接中、2 同步配置、3 扩展网络、4 失败" },
   { id: "reboot", method: "GET", path: "/api/xqsystem/reboot", auth: "stok", cliCommand: "reboot", sdkMethod: "Client.Reboot(ctx)", purpose: "触发路由器完整重启" },
 ];
 

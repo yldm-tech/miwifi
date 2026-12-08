@@ -445,13 +445,19 @@ func (a *App) cmdMesh(ctx context.Context, args []string) error {
 		return a.cmdMeshList(ctx, rest)
 	case "reboot":
 		return a.cmdMeshReboot(ctx, rest)
+	case "scan":
+		return a.cmdMeshScan(ctx, rest)
+	case "add":
+		return a.cmdMeshAdd(ctx, rest)
 	case "help":
 		fmt.Fprintln(a.Out, `Usage:
   miwifi mesh [list] [--json]
+  miwifi mesh scan [--json]
+  miwifi mesh add <mac|ssid> [--location <room>] [--dry-run] [--yes] [--no-wait] [--timeout 5m]
   miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]`)
 		return nil
 	default:
-		return fmt.Errorf("unknown mesh subcommand %q (use list, reboot)", sub)
+		return fmt.Errorf("unknown mesh subcommand %q (use list, scan, add, reboot)", sub)
 	}
 }
 
