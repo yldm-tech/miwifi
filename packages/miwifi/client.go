@@ -636,6 +636,110 @@ func (c *Client) MeshAddStatus(ctx context.Context, mac string) (MeshAddStatus, 
 	return MeshAddStatus(out.Status), nil
 }
 
+// WANLink reports whether a cable is linked on the port currently assigned to the WAN (xqnetwork/wan_link).
+func (c *Client) WANLink(ctx context.Context) (bool, error) {
+	var out struct {
+		Link FlexInt `json:"link"`
+	}
+	if err := c.callJSON(ctx, http.MethodGet, "xqnetwork/wan_link", nil, &out); err != nil {
+		return false, err
+	}
+	return int64(out.Link) == 1, nil
+}
+
+// WANPortConnected reports whether port currently carries a connected WAN (xqnetwork/get_wan_port_status). The router answers code 1 for connected and a non-zero code such as 99 otherwise, so this reads the code itself instead of treating non-zero as an error.
+func (c *Client) WANPortConnected(ctx context.Context, port WANPort) (bool, error) {
+	q := url.Values{}
+	q.Set("mode", string(port))
+	_, err := c.Call(ctx, http.MethodGet, "xqnetwork/get_wan_port_status", q)
+	var apiErr *APIError
+	switch {
+	case err == nil:
+		return false, nil
+	case errors.As(err, &apiErr) && apiErr.Code == 1:
+		return true, nil
+	case errors.As(err, &apiErr):
+		return false, nil
+	default:
+		return false, err
+	}
+}
+
+// ConnectedWANPort returns the selectable WAN port that currently carries a connected WAN, or "" when neither does (no cable, the cable is on the port assigned to LAN, or the upstream is down).
+func (c *Client) ConnectedWANPort(ctx context.Context) (WANPort, error) {
+	for _, p := range WANPorts {
+		ok, err := c.WANPortConnected(ctx, p)
+		if err != nil {
+			return "", err
+		}
+		if ok {
+			return p, nil
+		}
+	}
+	return "", nil
+}
+
+// SetWANPort assigns the WAN to port and the other selectable port to the LAN (xqnetwork/set_wan_lan_swap). The router restarts its network, so clients drop for about a minute and the call itself can time out.
+func (c *Client) SetWANPort(ctx context.Context, port WANPort) error {
+	form := url.Values{}
+	form.Set("mode", string(port))
+	return c.callJSON(ctx, http.MethodPost, "xqnetwork/set_wan_lan_swap", form, nil)
+}
+
+// SystemLogTimeout bounds packing and downloading the system log bundle, which takes several seconds on an RA72.
+const SystemLogTimeout = 120 * time.Second
+
+// DownloadSystemLog asks the router to pack its logs (misystem/sys_log, the web UI's "download log" button) and returns the .tar.gz bundle. The bundle holds the syslog plus configuration files that contain secrets such as Wi-Fi keys, so callers must not print it whole.
+func (c *Client) DownloadSystemLog(ctx context.Context) ([]byte, error) {
+	slow := *c
+	base := c.httpClient()
+	slow.HTTP = &http.Client{Transport: base.Transport, CheckRedirect: base.CheckRedirect, Jar: base.Jar, Timeout: max(base.Timeout, SystemLogTimeout)}
+	var out struct {
+		Path string `json:"path"`
+	}
+	err := slow.callJSON(ctx, http.MethodGet, "misystem/sys_log", nil, &out)
+	c.Token = slow.Token
+	if err != nil {
+		return nil, err
+	}
+	if out.Path == "" {
+		return nil, errors.New("router returned no log bundle path")
+	}
+	// The router answers a host-relative path such as "192.168.31.1/backup/log/<time>.tar.gz"; fetch it from the configured host so a changed LAN address or port still works.
+	rel := out.Path
+	if i := strings.Index(rel, "/"); i >= 0 {
+		rel = rel[i:]
+	}
+	return slow.downloadFile(ctx, c.Host+rel, maxSystemLogBytes)
+}
+
+// maxSystemLogBytes caps the log bundle download; an RA72 bundle is about 1 MB.
+const maxSystemLogBytes = 64 << 20
+
+// downloadFile GETs a binary file, failing instead of truncating when it exceeds limit (doRaw caps JSON responses at 4 MiB, too small to trust for files).
+func (c *Client) downloadFile(ctx context.Context, endpoint string, limit int64) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.httpClient().Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("http %d from %s", resp.StatusCode, endpoint)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("file at %s is larger than %d bytes", endpoint, limit)
+	}
+	return data, nil
+}
+
 // Reboot triggers a router reboot.
 func (c *Client) Reboot(ctx context.Context) error {
 	return c.callJSON(ctx, http.MethodGet, "xqsystem/reboot", nil, nil)

@@ -118,6 +118,10 @@ func (a *App) Execute(ctx context.Context, args []string) error {
 		return a.cmdMesh(ctx, subArgs)
 	case "reboot":
 		return a.cmdReboot(ctx, subArgs)
+	case "wan":
+		return a.cmdWAN(ctx, subArgs)
+	case "logs", "log":
+		return a.cmdLogs(ctx, subArgs)
 	case "api":
 		return a.cmdAPI(ctx, subArgs)
 	default:
@@ -147,6 +151,8 @@ Commands:
   dhcp               Show DHCP pool and manage static IP-to-MAC bindings
   nat (portforward)  List, add, or remove NAT port forwarding rules
   mesh               Show Mesh topology; scan for, add or reboot Mesh nodes
+  wan                Show WAN port, cable and connection; switch the WAN port (wan port)
+  logs               Download the router log bundle or search its syslog (--grep)
   reboot             Reboot the router (requires confirmation or --yes)
   api                Call any LuCI API endpoint directly
 

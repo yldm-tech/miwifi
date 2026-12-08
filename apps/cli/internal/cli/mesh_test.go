@@ -53,6 +53,18 @@ func (f *fakeMeshRouter) handler(t *testing.T) http.HandlerFunc {
 				link = "1"
 			}
 			w.Write([]byte(`{"code":0,"info":{"link":` + link + `,"status":` + link + `}}`))
+		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/wan_link":
+			link := f.wanLink
+			if link == "" {
+				link = "1"
+			}
+			w.Write([]byte(`{"code":0,"link":` + link + `}`))
+		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/get_wan_port_status":
+			if f.wanLink != "0" && r.URL.Query().Get("mode") == "2.5G" {
+				w.Write([]byte(`{"code":1}`))
+				return
+			}
+			w.Write([]byte(`{"code":99}`))
 		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/get_addnode_status":
 			if f.statusFails {
 				http.Error(w, "bad gateway", http.StatusBadGateway)
@@ -217,7 +229,7 @@ func TestMeshAddWarnsWhenWANIsDownAfterJoin(t *testing.T) {
 	defer srv.Close()
 
 	out, err := runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418", "--yes")
-	if err != nil || !strings.Contains(out, "added.") || !strings.Contains(out, "WAN is down") {
+	if err != nil || !strings.Contains(out, "added.") || !strings.Contains(out, "WAN is not connected") {
 		t.Fatalf("down WAN after a join should be warned about, got %v\n%s", err, out)
 	}
 	out, err = runMesh(t, srv.URL, "--json", "mesh", "add", "Xiaomi_1418", "--yes")
