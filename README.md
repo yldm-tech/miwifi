@@ -44,6 +44,21 @@ miwifi login --host http://192.168.31.1
 
 On macOS, `miwifi login` stores the admin password in Keychain (`miwifi-cli`), caches the active LuCI `stok` per router address (`0600`), and automatically re-authenticates when a session expires. You can also pass `MIWIFI_HOST`, `MIWIFI_PASSWORD`, or `MIWIFI_STOK` via environment variables.
 
+## Scripts and agents
+
+The CLI never waits on input it cannot get. When stdin has no answer (closed, or not a terminal with nothing piped in), a confirmation fails with `confirmation_required` instead of counting as "no", and a password prompt fails with `auth_required` instead of trying an empty password. Typed or piped answers still work, and an explicit `n` still prints `Aborted.` and exits 0.
+
+For unattended use, pass `--yes` for writes (or `--dry-run` to preview), keep passwords in the Keychain (`miwifi login`, `miwifi mesh reboot --save`) or pass them with `MIWIFI_PASSWORD` / `MIWIFI_NODE_PASSWORD`, and add `--json`. With `--json`, a failure is printed to stdout as `{"ok": false, "error": {"code", "message", "hint"}}`.
+
+| Exit | Code | Meaning |
+| --- | --- | --- |
+| 0 | | Success, or an explicit `n` at a confirmation |
+| 1 | `error` | Any other failure, including a router API error |
+| 2 | `usage` | Unknown command or wrong arguments |
+| 3 | `confirmation_required` | A write needs `--yes` |
+| 4 | `auth_required`, `auth_failed` | No usable session or password, or the router rejected the password |
+| 5 | `router_unreachable` | The router timed out or refused the connection; safe to retry read commands |
+
 ## Commands
 
 - `miwifi status [--json]` — Hardware, uptime, CPU/memory, WAN/LAN, and traffic stats

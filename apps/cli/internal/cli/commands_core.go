@@ -39,7 +39,7 @@ func (a *App) cmdLogin(ctx context.Context, args []string) error {
 	pwd := *password
 	if pwd == "" {
 		var err error
-		pwd, err = a.readPasswordPrompt(fmt.Sprintf("Password for %s: ", targetHost))
+		pwd, err = a.readPasswordPrompt(fmt.Sprintf("Password for %s: ", targetHost), "pass --password or set MIWIFI_PASSWORD")
 		if err != nil {
 			return err
 		}
@@ -194,7 +194,7 @@ func (a *App) cmdWiFi(ctx context.Context, args []string) error {
   miwifi wifi ax <on|off> [--dry-run] [--yes]`)
 		return nil
 	default:
-		return fmt.Errorf("unknown wifi subcommand %q (use list, set, or ax)", sub)
+		return usageError(fmt.Sprintf("unknown wifi subcommand %q (use list, set, or ax)", sub))
 	}
 }
 
@@ -409,7 +409,7 @@ func (a *App) cmdWiFiAX(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: miwifi wifi ax <on|off> [--dry-run] [--yes]")
+		return usageError("usage: miwifi wifi ax <on|off> [--dry-run] [--yes]")
 	}
 	enabled, err := parseBoolFlag(pos[0])
 	if err != nil {
@@ -457,7 +457,7 @@ func (a *App) cmdMesh(ctx context.Context, args []string) error {
   miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]`)
 		return nil
 	default:
-		return fmt.Errorf("unknown mesh subcommand %q (use list, scan, add, reboot)", sub)
+		return usageError(fmt.Sprintf("unknown mesh subcommand %q (use list, scan, add, reboot)", sub))
 	}
 }
 
@@ -522,7 +522,7 @@ func (a *App) cmdMeshReboot(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]")
+		return usageError("usage: miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]")
 	}
 
 	topo, err := a.newClient().TopoGraph(ctx)
@@ -557,19 +557,18 @@ func (a *App) cmdMeshReboot(ctx context.Context, args []string) error {
 	}
 	if pwd == "" {
 		if tok, _ := config.LoadSession(nodeHost); tok == "" {
-			pwd, err = a.readPasswordPrompt(fmt.Sprintf("Admin password for Mesh node %s: ", nodeHost))
+			pwd, err = a.readPasswordPrompt(fmt.Sprintf("Admin password for Mesh node %s: ", nodeHost), "pass --node-password or set MIWIFI_NODE_PASSWORD; add --save to keep it in the Keychain")
 			if err != nil {
 				return err
 			}
-			fresh = pwd != ""
+			fresh = true
 		}
 	}
-	noAuth := fmt.Sprintf("not authenticated for Mesh node %s; pass --node-password or set MIWIFI_NODE_PASSWORD", nodeHost)
-	client := newHostClient(nodeHost, "", pwd, noAuth)
+	client := newHostClient(nodeHost, "", pwd, fmt.Sprintf("not authenticated for Mesh node %s", nodeHost), "pass --node-password or set MIWIFI_NODE_PASSWORD")
 	if err := client.Reboot(ctx); err != nil {
 		var apiErr *miwifi.APIError
 		if errors.As(err, &apiErr) && apiErr.Path == "xqsystem/login" {
-			return fmt.Errorf("log in to Mesh node %s: %w (a Mesh node keeps its own admin password, which can differ from the main router's)", nodeHost, err)
+			return &CLIError{Code: CodeAuthFailed, Exit: ExitAuth, Err: err, Msg: fmt.Sprintf("log in to Mesh node %s: %v", nodeHost, err), Hint: "a Mesh node keeps its own admin password, which can differ from the main router's; pass --node-password"}
 		}
 		return err
 	}
@@ -671,7 +670,7 @@ func (a *App) cmdAPI(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) < 1 {
-		return errors.New("usage: miwifi api [--method GET|POST] <api-path> [key=value ...]")
+		return usageError("usage: miwifi api [--method GET|POST] <api-path> [key=value ...]")
 	}
 	apiPath := pos[0]
 	params := url.Values{}

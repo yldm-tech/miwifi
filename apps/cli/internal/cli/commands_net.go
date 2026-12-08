@@ -38,7 +38,7 @@ func (a *App) cmdDevices(ctx context.Context, args []string) error {
   miwifi devices unlimit <mac|ip|name> [--dry-run] [--yes]`)
 		return nil
 	default:
-		return fmt.Errorf("unknown devices subcommand %q (use list, block, unblock, limit, unlimit)", sub)
+		return usageError(fmt.Sprintf("unknown devices subcommand %q (use list, block, unblock, limit, unlimit)", sub))
 	}
 }
 
@@ -169,7 +169,7 @@ func (a *App) cmdDeviceAccess(ctx context.Context, args []string, allow bool) er
 		return err
 	}
 	if len(pos) != 1 {
-		return fmt.Errorf("usage: miwifi %s <mac|ip|name> [--dry-run] [--yes]", name)
+		return usageError(fmt.Sprintf("usage: miwifi %s <mac|ip|name> [--dry-run] [--yes]", name))
 	}
 
 	client := a.newClient()
@@ -215,7 +215,7 @@ func (a *App) cmdDeviceLimit(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: miwifi devices limit <mac|ip|name> --up <KB/s> --down <KB/s>")
+		return usageError("usage: miwifi devices limit <mac|ip|name> --up <KB/s> --down <KB/s>")
 	}
 	if *up < 0 || *down < 0 {
 		return errors.New("--up and --down must be >= 0")
@@ -259,7 +259,7 @@ func (a *App) cmdDeviceUnlimit(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: miwifi devices unlimit <mac|ip|name>")
+		return usageError("usage: miwifi devices unlimit <mac|ip|name>")
 	}
 
 	client := a.newClient()
@@ -331,7 +331,7 @@ func (a *App) cmdQoS(ctx context.Context, args []string) error {
 
 	on, err := parseBoolFlag(pos[0])
 	if err != nil {
-		return errors.New("usage: miwifi qos [status|on|off]")
+		return usageError("usage: miwifi qos [status|on|off]")
 	}
 	if err := client.SetQoSSwitch(ctx, on); err != nil {
 		return err
@@ -359,7 +359,7 @@ func (a *App) cmdDHCP(ctx context.Context, args []string) error {
   miwifi dhcp unbind <MAC> [--dry-run] [--yes]`)
 		return nil
 	default:
-		return fmt.Errorf("unknown dhcp subcommand %q (use list, bind, or unbind)", sub)
+		return usageError(fmt.Sprintf("unknown dhcp subcommand %q (use list, bind, or unbind)", sub))
 	}
 }
 
@@ -474,7 +474,7 @@ func (a *App) cmdDHCPUnbind(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: miwifi dhcp unbind <MAC> [--dry-run] [--yes]")
+		return usageError("usage: miwifi dhcp unbind <MAC> [--dry-run] [--yes]")
 	}
 	mac := strings.ToUpper(strings.TrimSpace(pos[0]))
 	if _, err := net.ParseMAC(mac); err != nil {
@@ -523,7 +523,7 @@ func (a *App) cmdNAT(ctx context.Context, args []string) error {
   miwifi nat apply`)
 		return nil
 	default:
-		return fmt.Errorf("unknown nat subcommand %q (use list, add, del, or apply)", sub)
+		return usageError(fmt.Sprintf("unknown nat subcommand %q (use list, add, del, or apply)", sub))
 	}
 }
 

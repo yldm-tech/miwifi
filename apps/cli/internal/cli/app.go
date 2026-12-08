@@ -29,14 +29,35 @@ type App struct {
 	Err      io.Writer
 }
 
-// Run executes the CLI with os.Args[1:].
-func Run(args []string) error {
+// Run executes the CLI with os.Args[1:], reports any failure and returns the process exit code. With --json the failure is written to stdout as {"ok":false,"error":{...}} so a caller parsing stdout always gets JSON; otherwise it goes to stderr as text.
+func Run(args []string) int {
 	app := &App{
 		In:  os.Stdin,
 		Out: os.Stdout,
 		Err: os.Stderr,
 	}
-	return app.Execute(context.Background(), args)
+	return app.run(context.Background(), args)
+}
+
+func (a *App) run(ctx context.Context, args []string) int {
+	err := a.Execute(ctx, args)
+	if err == nil {
+		return ExitOK
+	}
+	ce := classify(err)
+	if a.JSON {
+		body := map[string]string{"code": ce.Code, "message": ce.Error()}
+		if ce.Hint != "" {
+			body["hint"] = ce.Hint
+		}
+		_ = a.writeJSON(map[string]any{"ok": false, "error": body})
+		return ce.Exit
+	}
+	fmt.Fprintf(a.Err, "error: %v\n", ce)
+	if ce.Hint != "" {
+		fmt.Fprintf(a.Err, "hint: %s\n", ce.Hint)
+	}
+	return ce.Exit
 }
 
 // Execute parses global flags and dispatches to the subcommand.
@@ -100,7 +121,7 @@ func (a *App) Execute(ctx context.Context, args []string) error {
 	case "api":
 		return a.cmdAPI(ctx, subArgs)
 	default:
-		return fmt.Errorf("unknown command %q (run 'miwifi help' for usage)", cmd)
+		return usageError(fmt.Sprintf("unknown command %q (run 'miwifi help' for usage)", cmd))
 	}
 }
 
@@ -140,11 +161,11 @@ func (a *App) newClient() *miwifi.Client {
 			pwd = p
 		}
 	}
-	return newHostClient(a.Host, a.Stok, pwd, fmt.Sprintf("not authenticated for %s; run 'miwifi login' or set MIWIFI_PASSWORD / MIWIFI_STOK", a.Host))
+	return newHostClient(a.Host, a.Stok, pwd, fmt.Sprintf("not authenticated for %s", a.Host), "run 'miwifi login' or set MIWIFI_PASSWORD / MIWIFI_STOK")
 }
 
-// newHostClient builds a client for host that starts from token (or the host's cached session) and logs in again with password when the token is missing or expired, caching the new token under host. noAuth is the error returned when re-login is needed but password is empty.
-func newHostClient(host, token, password, noAuth string) *miwifi.Client {
+// newHostClient builds a client for host that starts from token (or the host's cached session) and logs in again with password when the token is missing or expired, caching the new token under host. re-login with an empty password fails with auth_required carrying noAuth and hint.
+func newHostClient(host, token, password, noAuth, hint string) *miwifi.Client {
 	if token == "" {
 		if cached, err := config.LoadSession(host); err == nil {
 			token = cached
@@ -153,7 +174,7 @@ func newHostClient(host, token, password, noAuth string) *miwifi.Client {
 	client := miwifi.NewClient(host, token)
 	client.ReauthFunc = func(ctx context.Context) (string, error) {
 		if password == "" {
-			return "", errors.New(noAuth)
+			return "", authRequired(noAuth, hint)
 		}
 		tok, err := client.Login(ctx, password)
 		if err != nil {
@@ -175,6 +196,7 @@ func (a *App) newTabWriter() *tabwriter.Writer {
 	return tabwriter.NewWriter(a.Out, 0, 2, 2, ' ', 0)
 }
 
+// confirm asks a yes/no question on stdin. An explicit answer decides; end of input with nothing typed (no terminal, or stdin closed as when an agent runs the command) fails with confirmation_required instead of silently counting as "no", so a caller never mistakes an unconfirmed write for a success.
 func (a *App) confirm(prompt string, autoYes bool) (bool, error) {
 	if autoYes {
 		return true, nil
@@ -185,11 +207,27 @@ func (a *App) confirm(prompt string, autoYes bool) (bool, error) {
 	if err != nil && !errors.Is(err, io.EOF) {
 		return false, err
 	}
+	if errors.Is(err, io.EOF) && strings.TrimSpace(line) == "" {
+		fmt.Fprintln(a.Err)
+		return false, confirmationRequired(prompt)
+	}
 	ans := strings.ToLower(strings.TrimSpace(line))
 	return ans == "y" || ans == "yes", nil
 }
 
-func (a *App) readPasswordPrompt(prompt string) (string, error) {
+// readPasswordPrompt reads a password from stdin. End of input with nothing typed fails with auth_required naming hint, rather than returning an empty password that fails later as a confusing login error.
+func (a *App) readPasswordPrompt(prompt, hint string) (string, error) {
+	pwd, err := a.readSecretLine(prompt)
+	if err != nil {
+		return "", err
+	}
+	if pwd == "" {
+		return "", authRequired("a password is required but none was provided", hint)
+	}
+	return pwd, nil
+}
+
+func (a *App) readSecretLine(prompt string) (string, error) {
 	fmt.Fprint(a.Err, prompt)
 	// Try disabling TTY echo via stty when stdin is a terminal.
 	if f, ok := a.In.(*os.File); ok {

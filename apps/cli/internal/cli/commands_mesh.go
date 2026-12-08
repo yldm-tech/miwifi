@@ -99,7 +99,7 @@ func (a *App) cmdMeshAdd(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: miwifi mesh add <mac|ssid> [--location <room>] [--dry-run] [--yes] [--no-wait] [--timeout 5m]")
+		return usageError("usage: miwifi mesh add <mac|ssid> [--location <room>] [--dry-run] [--yes] [--no-wait] [--timeout 5m]")
 	}
 	if !slices.Contains(miwifi.MeshLocations, *location) {
 		return fmt.Errorf("unknown location %q; use one of: %s", *location, strings.Join(miwifi.MeshLocations, ", "))
