@@ -24,9 +24,11 @@ type App struct {
 	Stok     string
 	Password string
 	JSON     bool
-	In       io.Reader
-	Out      io.Writer
-	Err      io.Writer
+	// Timeout bounds each HTTP request to the router; slow endpoints (Mesh scan, log bundle) keep their own longer minimum.
+	Timeout time.Duration
+	In      io.Reader
+	Out     io.Writer
+	Err     io.Writer
 }
 
 // Run executes the CLI with os.Args[1:], reports any failure and returns the process exit code. With --json the failure is written to stdout as {"ok":false,"error":{...}} so a caller parsing stdout always gets JSON; otherwise it goes to stderr as text.
@@ -77,6 +79,15 @@ func (a *App) Execute(ctx context.Context, args []string) error {
 	fs.StringVar(&a.Stok, "stok", strings.TrimSpace(os.Getenv("MIWIFI_STOK")), "LuCI session token (optional)")
 	fs.StringVar(&a.Password, "password", os.Getenv("MIWIFI_PASSWORD"), "router admin password (optional)")
 	fs.BoolVar(&a.JSON, "json", false, "output raw JSON")
+	defaultTimeout := 10 * time.Second
+	if v := strings.TrimSpace(os.Getenv("MIWIFI_TIMEOUT")); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d <= 0 {
+			return usageError(fmt.Sprintf("invalid MIWIFI_TIMEOUT %q (use a duration such as 30s)", v))
+		}
+		defaultTimeout = d
+	}
+	fs.DurationVar(&a.Timeout, "timeout", defaultTimeout, "per-request timeout for router HTTP calls (or MIWIFI_TIMEOUT)")
 	fs.Usage = func() { a.printUsage() }
 
 	if err := fs.Parse(args); err != nil {
@@ -167,17 +178,20 @@ func (a *App) newClient() *miwifi.Client {
 			pwd = p
 		}
 	}
-	return newHostClient(a.Host, a.Stok, pwd, fmt.Sprintf("not authenticated for %s", a.Host), "run 'miwifi login' or set MIWIFI_PASSWORD / MIWIFI_STOK")
+	return a.newHostClient(a.Host, a.Stok, pwd, fmt.Sprintf("not authenticated for %s", a.Host), "run 'miwifi login' or set MIWIFI_PASSWORD / MIWIFI_STOK")
 }
 
 // newHostClient builds a client for host that starts from token (or the host's cached session) and logs in again with password when the token is missing or expired, caching the new token under host. re-login with an empty password fails with auth_required carrying noAuth and hint.
-func newHostClient(host, token, password, noAuth, hint string) *miwifi.Client {
+func (a *App) newHostClient(host, token, password, noAuth, hint string) *miwifi.Client {
 	if token == "" {
 		if cached, err := config.LoadSession(host); err == nil {
 			token = cached
 		}
 	}
 	client := miwifi.NewClient(host, token)
+	if a.Timeout > 0 {
+		client.HTTP.Timeout = a.Timeout
+	}
 	client.ReauthFunc = func(ctx context.Context) (string, error) {
 		if password == "" {
 			return "", authRequired(noAuth, hint)

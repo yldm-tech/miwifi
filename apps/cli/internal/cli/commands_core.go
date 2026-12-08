@@ -26,7 +26,8 @@ func (a *App) cmdLogin(ctx context.Context, args []string) error {
 	fs.SetOutput(a.Err)
 	host := fs.String("host", a.Host, "router URL")
 	password := fs.String("password", a.Password, "router admin password")
-	save := fs.Bool("save", runtime.GOOS == "darwin", "save password to macOS Keychain and set default host")
+	save := fs.Bool("save", runtime.GOOS == "darwin", "save password to macOS Keychain")
+	makeDefault := fs.Bool("default", false, "make this host the default for later commands (automatic when no default is configured yet)")
 	a.bindCommonFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -56,8 +57,12 @@ func (a *App) cmdLogin(ctx context.Context, args []string) error {
 	if err := config.SaveSession(targetHost, tok); err != nil {
 		return fmt.Errorf("save session: %w", err)
 	}
-	if err := config.Save(config.Config{Host: targetHost}); err != nil {
-		return fmt.Errorf("save config: %w", err)
+	prev, _ := config.Load()
+	setDefault := *makeDefault || !config.HasConfig() || prev.Host == targetHost
+	if setDefault {
+		if err := config.Save(config.Config{Host: targetHost}); err != nil {
+			return fmt.Errorf("save config: %w", err)
+		}
 	}
 
 	savedKeychain := false
@@ -75,6 +80,7 @@ func (a *App) cmdLogin(ctx context.Context, args []string) error {
 			"host":           targetHost,
 			"authenticated":  true,
 			"saved_keychain": savedKeychain,
+			"default_host":   setDefault,
 			"init_info":      info,
 		})
 	}
@@ -87,6 +93,9 @@ func (a *App) cmdLogin(ctx context.Context, args []string) error {
 		fmt.Fprintf(a.Out, "Password saved to macOS Keychain; session cached.\n")
 	} else {
 		fmt.Fprintf(a.Out, "Session cached.\n")
+	}
+	if !setDefault {
+		fmt.Fprintf(a.Out, "Default host is still %s; pass --default to switch, or --host %s per command.\n", prev.Host, targetHost)
 	}
 	return nil
 }
@@ -134,15 +143,21 @@ func (a *App) cmdStatus(ctx context.Context, args []string) error {
 	}
 	wan, _ := client.WANInfo(ctx)
 	lan, _ := client.LANInfo(ctx)
+	mode, modeErr := client.NetMode(ctx)
 
 	if a.JSON {
-		return a.writeJSON(map[string]any{
+		out := map[string]any{
 			"host":   a.Host,
 			"init":   initInfo,
 			"status": st,
 			"wan":    wan,
 			"lan":    lan,
-		})
+		}
+		if modeErr == nil {
+			out["netmode"] = int(mode)
+			out["mode"] = mode.String()
+		}
+		return a.writeJSON(out)
 	}
 
 	w := a.newTabWriter()
@@ -152,6 +167,9 @@ func (a *App) cmdStatus(ctx context.Context, args []string) error {
 	}
 	fmt.Fprintf(w, "Router:\t%s\n", name)
 	fmt.Fprintf(w, "Hardware:\t%s / ROM %s (%s)\n", st.Hardware.Platform, st.Hardware.Version, st.Hardware.Channel)
+	if modeErr == nil {
+		fmt.Fprintf(w, "Mode:\t%s\n", mode)
+	}
 	fmt.Fprintf(w, "Uptime:\t%s\n", formatDurationSeconds(float64(st.UpTime)))
 	fmt.Fprintf(w, "CPU:\t%d cores @ %s (load %.2f)\n", st.CPU.Core, st.CPU.Hz, float64(st.CPU.Load))
 	fmt.Fprintf(w, "Memory:\t%.0f%% of %s %s\n", float64(st.Mem.Usage)*100, st.Mem.Total, st.Mem.Type)
@@ -564,7 +582,7 @@ func (a *App) cmdMeshReboot(ctx context.Context, args []string) error {
 			fresh = true
 		}
 	}
-	client := newHostClient(nodeHost, "", pwd, fmt.Sprintf("not authenticated for Mesh node %s", nodeHost), "pass --node-password or set MIWIFI_NODE_PASSWORD")
+	client := a.newHostClient(nodeHost, "", pwd, fmt.Sprintf("not authenticated for Mesh node %s", nodeHost), "pass --node-password or set MIWIFI_NODE_PASSWORD")
 	if err := client.Reboot(ctx); err != nil {
 		var apiErr *miwifi.APIError
 		if errors.As(err, &apiErr) && apiErr.Path == "xqsystem/login" {

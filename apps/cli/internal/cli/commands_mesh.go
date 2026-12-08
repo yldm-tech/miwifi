@@ -160,7 +160,7 @@ func (a *App) cmdMeshAdd(ctx context.Context, args []string) error {
 
 	status, settled := a.waitMeshAdd(ctx, client, cand.MAC, *timeout)
 	if settled && status == miwifi.MeshAddFailed {
-		return fmt.Errorf("the router reports adding %s failed; move it closer to the main router, factory reset it and retry", cand.SSID)
+		return fmt.Errorf("the router reports adding %s failed; move it closer to the main router, factory reset it and retry (a node already set up, for example as a wireless repeater, only joins after a factory reset; `miwifi --host <node> status` shows its Mode)", cand.SSID)
 	}
 	if !settled {
 		// The router restarts its radios while joining a node, so status polls can time out even when the join succeeds. Decide from the topology instead of reporting a failure.
