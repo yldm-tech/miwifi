@@ -230,6 +230,16 @@ export const CLI_COMMANDS: CLICommand[] = [
     example: "miwifi reboot --yes",
   },
   {
+    id: "mesh-reboot",
+    command: "miwifi mesh reboot",
+    category: "系统",
+    mode: "write",
+    supportsJSON: true,
+    supportsDryRun: true,
+    summary: "按名字或 IP 重启单个 Mesh 子节点；子节点有自己的管理密码，可用 --node-password 传入或 --save 存入钥匙串。",
+    example: "miwifi mesh reboot xiaomi_plus --dry-run",
+  },
+  {
     id: "api",
     command: "miwifi api",
     category: "系统",

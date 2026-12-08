@@ -7,6 +7,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/yldm-tech/miwifi/packages/miwifi"
+	"github.com/yldm-tech/miwifi/packages/miwifi/config"
 )
 
 func TestCLIReadAndDryRunCommands(t *testing.T) {
@@ -71,5 +74,97 @@ func TestCLIReadAndDryRunCommands(t *testing.T) {
 	}
 	if !strings.Contains(out, "AA:BB:CC:DD:EE:01") {
 		t.Fatalf("expected resolved MAC in dry-run output, got:\n%s", out)
+	}
+}
+
+func TestMeshRebootLogsInToTheNodeItself(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("HOME", cache)
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("XDG_CONFIG_HOME", cache)
+	t.Setenv("MIWIFI_NODE_PASSWORD", "")
+
+	var nodeReboots, nodeLogins, mainReboots int
+	node := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/cgi-bin/luci/web":
+			w.Write([]byte(`<script>var deviceId = 'aa:bb:cc:dd:ee:ff'; key: 'a2ffa5c9be07488bbb04a3a47d3c5f6a'; newEncryptMode = 1; CryptoJS.SHA256</script>`))
+		case "/cgi-bin/luci/api/xqsystem/login":
+			nodeLogins++
+			r.ParseForm()
+			want := miwifi.HashPassword("node-pass", miwifi.DefaultPublicKey, r.FormValue("nonce"), true)
+			if r.FormValue("password") != want {
+				w.Write([]byte(`{"code":401,"msg":"not auth"}`))
+				return
+			}
+			w.Write([]byte(`{"code":0,"token":"node-tok"}`))
+		case "/cgi-bin/luci/;stok=node-tok/api/xqsystem/reboot":
+			nodeReboots++
+			w.Write([]byte(`{"code":0}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer node.Close()
+	nodeAddr := strings.TrimPrefix(node.URL, "http://")
+
+	main := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/cgi-bin/luci/;stok=main-tok/api/misystem/topo_graph":
+			w.Write([]byte(`{"code":0,"graph":{"name":"main","ip":"192.168.31.1","hardware":"RA72","leafs":[
+				{"name":"studio_plus","ip":"` + nodeAddr + `","hardware":"RD03","leafs":null}
+			]}}`))
+		case "/cgi-bin/luci/;stok=main-tok/api/xqsystem/reboot":
+			mainReboots++
+			w.Write([]byte(`{"code":0}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer main.Close()
+
+	run := func(stdin string, args ...string) (string, error) {
+		var out, errBuf bytes.Buffer
+		app := &App{In: strings.NewReader(stdin), Out: &out, Err: &errBuf}
+		err := app.Execute(context.Background(), append([]string{"--host", main.URL, "--stok", "main-tok"}, args...))
+		return out.String() + errBuf.String(), err
+	}
+
+	out, err := run("", "mesh", "reboot", "STUDIO_PLUS", "--dry-run")
+	if err != nil {
+		t.Fatalf("dry run failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "would reboot Mesh node studio_plus") || nodeLogins+nodeReboots != 0 {
+		t.Fatalf("dry run touched the node or printed the wrong target:\n%s", out)
+	}
+
+	if _, err := run("", "mesh", "reboot", "nope", "--yes"); err == nil || !strings.Contains(err.Error(), "studio_plus") {
+		t.Fatalf("unknown node should list known nodes, got %v", err)
+	}
+
+	_, err = run("", "mesh", "reboot", "studio_plus", "--yes", "--node-password", "wrong")
+	if err == nil || !strings.Contains(err.Error(), "own admin password") {
+		t.Fatalf("wrong node password should explain separate credentials, got %v", err)
+	}
+
+	// The password is read from the prompt when neither flag, env, Keychain nor cached session supplies one.
+	out, err = run("node-pass\n", "mesh", "reboot", nodeAddr, "--yes")
+	if err != nil {
+		t.Fatalf("mesh reboot failed: %v\n%s", err, out)
+	}
+	if nodeReboots != 1 || mainReboots != 0 {
+		t.Fatalf("node reboots = %d, main reboots = %d; want 1 and 0", nodeReboots, mainReboots)
+	}
+
+	// The node token is cached under the node's host without evicting other hosts.
+	if got, _ := config.LoadSession(node.URL); got != "node-tok" {
+		t.Fatalf("cached node token = %q, want node-tok", got)
+	}
+	logins := nodeLogins
+	if _, err := run("", "mesh", "reboot", "studio_plus", "--yes"); err != nil {
+		t.Fatalf("second reboot with cached node session failed: %v", err)
+	}
+	if nodeLogins != logins || nodeReboots != 2 {
+		t.Fatalf("second reboot should reuse the cached node session (logins %d -> %d, reboots %d)", logins, nodeLogins, nodeReboots)
 	}
 }
