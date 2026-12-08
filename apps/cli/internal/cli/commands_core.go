@@ -662,6 +662,7 @@ func (a *App) cmdAPI(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("api", flag.ContinueOnError)
 	fs.SetOutput(a.Err)
 	method := fs.String("method", http.MethodGet, "HTTP method: GET or POST")
+	showSecrets := fs.Bool("show-secrets", false, "print credential-like fields (passwords, keys, tokens) instead of masking them")
 	pos, err := parseFlags(fs, args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -670,7 +671,7 @@ func (a *App) cmdAPI(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) < 1 {
-		return usageError("usage: miwifi api [--method GET|POST] <api-path> [key=value ...]")
+		return usageError("usage: miwifi api [--method GET|POST] [--show-secrets] <api-path> [key=value ...]")
 	}
 	apiPath := pos[0]
 	params := url.Values{}
@@ -691,14 +692,35 @@ func (a *App) cmdAPI(ctx context.Context, args []string) error {
 	raw, err := client.Call(ctx, m, apiPath, params)
 	if err != nil {
 		if len(raw) > 0 {
-			fmt.Fprintln(a.Err, string(raw))
+			fmt.Fprintln(a.Err, a.renderRaw(raw, *showSecrets))
 		}
 		return err
 	}
 	var pretty any
 	if json.Unmarshal(raw, &pretty) == nil {
+		if !*showSecrets {
+			pretty = maskSecrets(pretty)
+		}
 		return a.writeJSON(pretty)
 	}
-	fmt.Fprintln(a.Out, string(raw))
+	fmt.Fprintln(a.Out, a.renderRaw(raw, *showSecrets))
 	return nil
+}
+
+// renderRaw formats a raw API response for printing, masking credential-like JSON fields unless showSecrets; a non-JSON body is printed only when it carries no credential-like text.
+func (a *App) renderRaw(raw []byte, showSecrets bool) string {
+	if showSecrets {
+		return string(raw)
+	}
+	var v any
+	if json.Unmarshal(raw, &v) == nil {
+		out, err := json.Marshal(maskSecrets(v))
+		if err == nil {
+			return string(out)
+		}
+	}
+	if hasSecret(string(raw)) {
+		return "(response withheld: it may contain credentials; pass --show-secrets to print it)"
+	}
+	return string(raw)
 }

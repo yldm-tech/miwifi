@@ -469,3 +469,14 @@ func (s MeshAddStatus) String() string {
 		return fmt.Sprintf("unknown status %d", int(s))
 	}
 }
+
+// WANPort names a physical port that can carry the WAN on routers with a selectable WAN port, as the RA72 web UI offers: the 2.5G port (the default) or the 1G port. The other port then works as a LAN port.
+type WANPort string
+
+const (
+	WANPort2_5G WANPort = "2.5G"
+	WANPort1G   WANPort = "1G"
+)
+
+// WANPorts lists the selectable WAN ports in the order the router web UI shows them.
+var WANPorts = []WANPort{WANPort2_5G, WANPort1G}

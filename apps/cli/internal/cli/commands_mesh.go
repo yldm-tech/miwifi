@@ -249,17 +249,17 @@ func (a *App) meshNodeJoined(ctx context.Context, client *miwifi.Client, ssid st
 	return "", nil
 }
 
-// warnWAN checks the main router's WAN link after a join and warns on stderr when it is down, since a join that restarts the router's radios can leave the uplink disconnected. It reports whether the WAN is up; a failed check counts as unknown and is reported as not up.
+// warnWAN checks the main router's WAN after a join and warns on stderr when it is not connected, since a join can leave the uplink down: in one real case the WAN was moved off the port the upstream cable was in. It reports whether the WAN is connected; a failed check is reported as not connected.
 func (a *App) warnWAN(ctx context.Context, client *miwifi.Client) bool {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
-	wan, err := client.WANInfo(ctx)
+	st, err := readWANState(ctx, client)
 	if err != nil {
-		fmt.Fprintf(a.Err, "warning: could not check the WAN link after the join: %v\n", err)
+		fmt.Fprintf(a.Err, "warning: could not check the WAN after the join: %v\n", err)
 		return false
 	}
-	if int64(wan.Info.Link) != 1 || int64(wan.Info.Status) != 1 {
-		fmt.Fprintln(a.Err, "warning: the main router's WAN is down after the join; check the WAN cable and the upstream modem, then 'miwifi status'")
+	if !st.Connected {
+		fmt.Fprintf(a.Err, "warning: the main router's WAN is not connected after the join: %s\nhint: %s\n", st.Problem, st.Hint)
 		return false
 	}
 	return true
