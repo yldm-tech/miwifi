@@ -42,7 +42,9 @@ make site-build       # prerenders the TanStack Start website
 miwifi login --host http://192.168.31.1
 ```
 
-On macOS, `miwifi login` stores the admin password in Keychain (`miwifi-cli`), caches the active LuCI `stok` per router address (`0600`), and automatically re-authenticates when a session expires. You can also pass `MIWIFI_HOST`, `MIWIFI_PASSWORD`, or `MIWIFI_STOK` via environment variables.
+On macOS, `miwifi login` stores the admin password in Keychain (`miwifi-cli`), caches the active LuCI `stok` per router address (`0600`), and automatically re-authenticates when a session expires. The first login sets the default router; later logins to other addresses (such as a Mesh node) keep it unless you pass `--default`. You can also pass `MIWIFI_HOST`, `MIWIFI_PASSWORD`, or `MIWIFI_STOK` via environment variables.
+
+Each request to the router times out after 10 seconds. Raise it with `--timeout 30s` or `MIWIFI_TIMEOUT=30s` for a slow node; `mesh scan` and `logs` always allow at least 60 and 120 seconds.
 
 ## Scripts and agents
 

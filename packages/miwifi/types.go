@@ -480,3 +480,28 @@ const (
 
 // WANPorts lists the selectable WAN ports in the order the router web UI shows them.
 var WANPorts = []WANPort{WANPort2_5G, WANPort1G}
+
+// NetMode is a router's work mode as /api/xqnetwork/get_netmode reports it; 0-2 match the mode options of the router web UI's work mode switch, and the web UI treats 4 as Mesh mode (a Mesh main router), where it refuses to switch to repeater mode.
+type NetMode int
+
+const (
+	NetModeRouter           NetMode = 0
+	NetModeWirelessRepeater NetMode = 1
+	NetModeWiredAP          NetMode = 2
+	NetModeMesh             NetMode = 4
+)
+
+func (m NetMode) String() string {
+	switch m {
+	case NetModeRouter:
+		return "router"
+	case NetModeWirelessRepeater:
+		return "wireless repeater"
+	case NetModeWiredAP:
+		return "wired AP"
+	case NetModeMesh:
+		return "Mesh router"
+	default:
+		return fmt.Sprintf("unknown mode %d", int(m))
+	}
+}

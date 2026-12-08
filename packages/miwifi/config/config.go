@@ -91,6 +91,16 @@ func Load() (Config, error) {
 	return cfg, nil
 }
 
+// HasConfig reports whether a config file has been written, i.e. whether a default host was chosen explicitly.
+func HasConfig() bool {
+	p, err := configPath()
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(p)
+	return err == nil
+}
+
 // Save writes config to disk.
 func Save(cfg Config) error {
 	cfg.Host = NormalizeHost(cfg.Host)

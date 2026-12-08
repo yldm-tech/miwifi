@@ -740,6 +740,17 @@ func (c *Client) downloadFile(ctx context.Context, endpoint string, limit int64)
 	return data, nil
 }
 
+// NetMode reports the router's work mode (xqnetwork/get_netmode). A node in wireless repeater mode extends a network under its own SSID and is not part of a Mesh network, even though Mesh scans still list it.
+func (c *Client) NetMode(ctx context.Context) (NetMode, error) {
+	var out struct {
+		NetMode FlexInt `json:"netmode"`
+	}
+	if err := c.callJSON(ctx, http.MethodGet, "xqnetwork/get_netmode", nil, &out); err != nil {
+		return 0, err
+	}
+	return NetMode(out.NetMode), nil
+}
+
 // Reboot triggers a router reboot.
 func (c *Client) Reboot(ctx context.Context) error {
 	return c.callJSON(ctx, http.MethodGet, "xqsystem/reboot", nil, nil)

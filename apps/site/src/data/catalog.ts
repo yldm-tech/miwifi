@@ -36,7 +36,7 @@ export const CLI_COMMANDS: CLICommand[] = [
     mode: "write",
     supportsJSON: true,
     supportsDryRun: false,
-    summary: "使用管理密码登录路由器，以 0600 权限缓存 stok，并将密码写入 macOS 钥匙串。",
+    summary: "使用管理密码登录路由器，以 0600 权限缓存 stok，并将密码写入 macOS 钥匙串；已有默认路由器时不改默认，加 --default 才切换。",
     example: "miwifi login --host http://192.168.31.1",
   },
   {
@@ -56,7 +56,7 @@ export const CLI_COMMANDS: CLICommand[] = [
     mode: "read",
     supportsJSON: true,
     supportsDryRun: false,
-    summary: "查看硬件型号、固件版本、运行时长、CPU/内存、LAN/WAN IP 与实时及累计流量。",
+    summary: "查看硬件型号、固件版本、工作模式、运行时长、CPU/内存、LAN/WAN IP 与实时及累计流量。",
     example: "miwifi status --json",
   },
   {
@@ -307,6 +307,7 @@ export const LUCI_ENDPOINTS: LuCIEndpoint[] = [
   { id: "status", method: "GET", path: "/api/misystem/status", auth: "stok", cliCommand: "status", sdkMethod: "Client.Status(ctx)", purpose: "获取 CPU 负载、内存占用、运行时长与 WAN 速率流量" },
   { id: "wan_info", method: "GET", path: "/api/xqnetwork/wan_info", auth: "stok", cliCommand: "status", sdkMethod: "Client.WANInfo(ctx)", purpose: "获取 WAN 链路状态、IPv4/IPv6、网关、DNS 与 MTU" },
   { id: "lan_info", method: "GET", path: "/api/xqnetwork/lan_info", auth: "stok", cliCommand: "status", sdkMethod: "Client.LANInfo(ctx)", purpose: "获取 LAN IPv4 网段与 MAC 地址" },
+  { id: "get_netmode", method: "GET", path: "/api/xqnetwork/get_netmode", auth: "stok", cliCommand: "status", sdkMethod: "Client.NetMode(ctx)", purpose: "工作模式：0 普通路由器、1 无线中继、2 有线中继、4 Mesh 主路由（已设成中继的节点要恢复出厂才能加入 Mesh）" },
   { id: "lan_dhcp", method: "GET", path: "/api/xqnetwork/lan_dhcp", auth: "stok", cliCommand: "dhcp list", sdkMethod: "Client.LANDHCP(ctx)", purpose: "获取 DHCP 地址池起止范围、租约时长与开关状态" },
   { id: "wifi_detail_all", method: "GET", path: "/api/xqnetwork/wifi_detail_all", auth: "stok", cliCommand: "wifi list", sdkMethod: "Client.WiFiDetailAll(ctx)", purpose: "获取全部频段参数、双频合一、信道、频宽与功率" },
   { id: "set_all_wifi", method: "POST", path: "/api/xqnetwork/set_all_wifi", auth: "stok", cliCommand: "wifi set", sdkMethod: "Client.SetAllWiFi(ctx, form)", purpose: "原子提交合并后的双频 Wi-Fi 完整配置" },
