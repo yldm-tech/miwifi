@@ -104,8 +104,8 @@ func TestMeshAddChecksScansAddsAndWaits(t *testing.T) {
 	if err != nil || !strings.Contains(out, "would add Mesh node Xiaomi_1418") || f.adds != 0 {
 		t.Fatalf("dry run = %v, adds = %d:\n%s", err, f.adds, out)
 	}
-	if out, _ := runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418"); !strings.Contains(out, "Aborted.") || f.adds != 0 {
-		t.Fatalf("no confirmation should abort without adding:\n%s", out)
+	if _, err := runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418"); classify(err).Code != CodeConfirmationRequired || f.adds != 0 {
+		t.Fatalf("no input at the confirmation should be confirmation_required without adding, got %v (adds %d)", err, f.adds)
 	}
 
 	out, err = runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418", "--location", "书房", "--yes")

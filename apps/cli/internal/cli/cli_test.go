@@ -143,8 +143,8 @@ func TestMeshRebootLogsInToTheNodeItself(t *testing.T) {
 	}
 
 	_, err = run("", "mesh", "reboot", "studio_plus", "--yes", "--node-password", "wrong")
-	if err == nil || !strings.Contains(err.Error(), "own admin password") {
-		t.Fatalf("wrong node password should explain separate credentials, got %v", err)
+	if ce := classify(err); err == nil || ce.Code != CodeAuthFailed || ce.Exit != ExitAuth || !strings.Contains(ce.Hint, "own admin password") {
+		t.Fatalf("wrong node password should be auth_failed with a hint about separate credentials, got %v", err)
 	}
 
 	// The password is read from the prompt when neither flag, env, Keychain nor cached session supplies one.
