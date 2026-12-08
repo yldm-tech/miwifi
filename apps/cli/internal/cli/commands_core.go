@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"runtime"
 	"sort"
 	"strings"
@@ -100,7 +101,7 @@ func (a *App) cmdLogout(args []string) error {
 		}
 		return err
 	}
-	if err := config.ClearSession(); err != nil {
+	if err := config.ClearSession(a.Host); err != nil {
 		return err
 	}
 	if *clearKeychain {
@@ -110,7 +111,7 @@ func (a *App) cmdLogout(args []string) error {
 		fmt.Fprintf(a.Out, "Cleared session cache and Keychain entry for %s\n", a.Host)
 		return nil
 	}
-	fmt.Fprintf(a.Out, "Cleared session cache.\n")
+	fmt.Fprintf(a.Out, "Cleared session cache for %s\n", a.Host)
 	return nil
 }
 
@@ -435,6 +436,150 @@ func (a *App) cmdWiFiAX(ctx context.Context, args []string) error {
 }
 
 func (a *App) cmdMesh(ctx context.Context, args []string) error {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return a.cmdMeshList(ctx, args)
+	}
+	sub, rest := args[0], args[1:]
+	switch sub {
+	case "list", "ls":
+		return a.cmdMeshList(ctx, rest)
+	case "reboot":
+		return a.cmdMeshReboot(ctx, rest)
+	case "help":
+		fmt.Fprintln(a.Out, `Usage:
+  miwifi mesh [list] [--json]
+  miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]`)
+		return nil
+	default:
+		return fmt.Errorf("unknown mesh subcommand %q (use list, reboot)", sub)
+	}
+}
+
+// meshNodes flattens the topology into its Mesh nodes, excluding the main router.
+func meshNodes(topo *miwifi.TopoGraph) []miwifi.TopoNode {
+	var out []miwifi.TopoNode
+	var walk func(nodes []miwifi.TopoNode)
+	walk = func(nodes []miwifi.TopoNode) {
+		for _, n := range nodes {
+			out = append(out, n)
+			walk(n.Leafs)
+		}
+	}
+	walk(topo.Graph.Leafs)
+	return out
+}
+
+// resolveMeshNode finds the Mesh node whose name or IP equals target (name match ignores case).
+func resolveMeshNode(topo *miwifi.TopoGraph, target string) (miwifi.TopoNode, error) {
+	target = strings.TrimSpace(target)
+	nodes := meshNodes(topo)
+	var matches []miwifi.TopoNode
+	for _, n := range nodes {
+		if n.IP == target || strings.EqualFold(n.Name, target) {
+			matches = append(matches, n)
+		}
+	}
+	switch len(matches) {
+	case 1:
+		if matches[0].IP == "" {
+			return miwifi.TopoNode{}, fmt.Errorf("mesh node %q has no IP address in the topology", matches[0].Name)
+		}
+		return matches[0], nil
+	case 0:
+		names := make([]string, 0, len(nodes))
+		for _, n := range nodes {
+			names = append(names, fmt.Sprintf("%s (%s)", n.Name, n.IP))
+		}
+		if len(names) == 0 {
+			return miwifi.TopoNode{}, errors.New("the router reports no Mesh nodes")
+		}
+		return miwifi.TopoNode{}, fmt.Errorf("no Mesh node named or addressed %q; known nodes: %s", target, strings.Join(names, ", "))
+	default:
+		return miwifi.TopoNode{}, fmt.Errorf("%d Mesh nodes match %q; use the node's IP instead", len(matches), target)
+	}
+}
+
+// cmdMeshReboot reboots one Mesh node. The main router exposes no API to reboot a node, so the command looks the node up in the main router's topology and then logs in to the node itself, which has its own admin password and session.
+func (a *App) cmdMeshReboot(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("mesh reboot", flag.ContinueOnError)
+	fs.SetOutput(a.Err)
+	nodePassword := fs.String("node-password", os.Getenv("MIWIFI_NODE_PASSWORD"), "the Mesh node's admin password (default: Keychain entry for the node, else prompt)")
+	save := fs.Bool("save", false, "save the node password to the macOS Keychain under the node's address")
+	dryRun := fs.Bool("dry-run", false, "resolve the node without rebooting it")
+	yes := fs.Bool("yes", false, "skip confirmation prompt")
+	a.bindCommonFlags(fs)
+	pos, err := parseFlags(fs, args)
+	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if len(pos) != 1 {
+		return errors.New("usage: miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]")
+	}
+
+	topo, err := a.newClient().TopoGraph(ctx)
+	if err != nil {
+		return err
+	}
+	node, err := resolveMeshNode(topo, pos[0])
+	if err != nil {
+		return err
+	}
+	nodeHost := config.NormalizeHost(node.IP)
+	label := fmt.Sprintf("%s (%s, %s)", node.Name, node.Hardware, node.IP)
+	if *dryRun {
+		fmt.Fprintf(a.Out, "Dry run: would reboot Mesh node %s via %s\n", label, nodeHost)
+		return nil
+	}
+	ok, err := a.confirm(fmt.Sprintf("Reboot Mesh node %s? Devices on it will drop until it rejoins.", label), *yes)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		fmt.Fprintln(a.Out, "Aborted.")
+		return nil
+	}
+
+	// fresh is a password typed on this run (flag, env or prompt), as opposed to one already in the Keychain; only a fresh one is worth saving.
+	pwd, fresh := *nodePassword, *nodePassword != ""
+	if pwd == "" {
+		if p, err := config.LoadPassword(nodeHost); err == nil {
+			pwd = p
+		}
+	}
+	if pwd == "" {
+		if tok, _ := config.LoadSession(nodeHost); tok == "" {
+			pwd, err = a.readPasswordPrompt(fmt.Sprintf("Admin password for Mesh node %s: ", nodeHost))
+			if err != nil {
+				return err
+			}
+			fresh = pwd != ""
+		}
+	}
+	noAuth := fmt.Sprintf("not authenticated for Mesh node %s; pass --node-password or set MIWIFI_NODE_PASSWORD", nodeHost)
+	client := newHostClient(nodeHost, "", pwd, noAuth)
+	if err := client.Reboot(ctx); err != nil {
+		var apiErr *miwifi.APIError
+		if errors.As(err, &apiErr) && apiErr.Path == "xqsystem/login" {
+			return fmt.Errorf("log in to Mesh node %s: %w (a Mesh node keeps its own admin password, which can differ from the main router's)", nodeHost, err)
+		}
+		return err
+	}
+	if *save && fresh {
+		if err := config.SavePassword(nodeHost, pwd); err != nil {
+			fmt.Fprintf(a.Err, "warning: %v\n", err)
+		}
+	}
+	if a.JSON {
+		return a.writeJSON(map[string]any{"ok": true, "action": "mesh_reboot", "node": node.Name, "host": nodeHost})
+	}
+	fmt.Fprintf(a.Out, "Reboot triggered for Mesh node %s.\n", label)
+	return nil
+}
+
+func (a *App) cmdMeshList(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("mesh", flag.ContinueOnError)
 	fs.SetOutput(a.Err)
 	a.bindCommonFlags(fs)

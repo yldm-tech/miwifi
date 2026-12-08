@@ -23,11 +23,16 @@ type Config struct {
 	Host string `json:"host"`
 }
 
-// Session caches the last valid LuCI stok per router host.
+// Session caches the last valid LuCI stok for one router host.
 type Session struct {
 	Host      string    `json:"host"`
 	Token     string    `json:"token"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// sessionFile is the on-disk session cache: one entry per router host, so the main router and Mesh nodes keep separate tokens. The legacy single-host layout (a bare Session object) is still read.
+type sessionFile struct {
+	Sessions map[string]Session `json:"sessions"`
 }
 
 // NormalizeHost ensures the router host has a scheme and no trailing slash.
@@ -103,62 +108,91 @@ func Save(cfg Config) error {
 	return os.WriteFile(p, append(data, '\n'), 0o600)
 }
 
-// LoadSession loads a cached token if it matches the target host.
-func LoadSession(host string) (string, error) {
-	host = NormalizeHost(host)
-	p, err := sessionPath()
-	if err != nil {
-		return "", nil
-	}
+// readSessions loads every cached session keyed by normalized host. A missing or unparsable file yields an empty cache, since tokens can always be re-obtained by logging in.
+func readSessions(p string) (map[string]Session, error) {
+	out := map[string]Session{}
 	data, err := os.ReadFile(p)
 	if errors.Is(err, os.ErrNotExist) {
-		return "", nil
+		return out, nil
 	}
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	var s Session
-	if err := json.Unmarshal(data, &s); err != nil {
-		return "", nil
+	var f sessionFile
+	if err := json.Unmarshal(data, &f); err == nil && f.Sessions != nil {
+		for h, s := range f.Sessions {
+			out[NormalizeHost(h)] = s
+		}
+		return out, nil
 	}
-	if NormalizeHost(s.Host) != host {
-		return "", nil
+	var legacy Session
+	if err := json.Unmarshal(data, &legacy); err == nil && legacy.Host != "" {
+		out[NormalizeHost(legacy.Host)] = legacy
 	}
-	return strings.TrimSpace(s.Token), nil
+	return out, nil
 }
 
-// SaveSession persists the active LuCI stok with 0600 permissions.
-func SaveSession(host, token string) error {
-	host = NormalizeHost(host)
-	p, err := sessionPath()
-	if err != nil {
-		return err
+func writeSessions(p string, sessions map[string]Session) error {
+	if len(sessions) == 0 {
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		return err
 	}
-	s := Session{
-		Host:      host,
-		Token:     token,
-		UpdatedAt: time.Now().UTC(),
-	}
-	data, err := json.MarshalIndent(s, "", "  ")
+	data, err := json.MarshalIndent(sessionFile{Sessions: sessions}, "", "  ")
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(p, append(data, '\n'), 0o600)
 }
 
-// ClearSession removes the cached session file.
-func ClearSession() error {
+// LoadSession loads the cached token for the target host.
+func LoadSession(host string) (string, error) {
+	p, err := sessionPath()
+	if err != nil {
+		return "", nil
+	}
+	sessions, err := readSessions(p)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(sessions[NormalizeHost(host)].Token), nil
+}
+
+// SaveSession persists the active LuCI stok for host with 0600 permissions, keeping other hosts' tokens.
+func SaveSession(host, token string) error {
+	host = NormalizeHost(host)
 	p, err := sessionPath()
 	if err != nil {
 		return err
 	}
-	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+	sessions, err := readSessions(p)
+	if err != nil {
 		return err
 	}
-	return nil
+	sessions[host] = Session{
+		Host:      host,
+		Token:     token,
+		UpdatedAt: time.Now().UTC(),
+	}
+	return writeSessions(p, sessions)
+}
+
+// ClearSession removes the cached token for host, keeping other hosts' tokens.
+func ClearSession(host string) error {
+	p, err := sessionPath()
+	if err != nil {
+		return err
+	}
+	sessions, err := readSessions(p)
+	if err != nil {
+		return err
+	}
+	delete(sessions, NormalizeHost(host))
+	return writeSessions(p, sessions)
 }
 
 // SavePassword stores the router admin password in the macOS Keychain.

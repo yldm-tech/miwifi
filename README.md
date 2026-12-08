@@ -42,7 +42,7 @@ make site-build       # prerenders the TanStack Start website
 miwifi login --host http://192.168.31.1
 ```
 
-On macOS, `miwifi login` stores the admin password in Keychain (`miwifi-cli`), caches the active LuCI `stok` (`0600`), and automatically re-authenticates when a session expires. You can also pass `MIWIFI_HOST`, `MIWIFI_PASSWORD`, or `MIWIFI_STOK` via environment variables.
+On macOS, `miwifi login` stores the admin password in Keychain (`miwifi-cli`), caches the active LuCI `stok` per router address (`0600`), and automatically re-authenticates when a session expires. You can also pass `MIWIFI_HOST`, `MIWIFI_PASSWORD`, or `MIWIFI_STOK` via environment variables.
 
 ## Commands
 
@@ -62,5 +62,6 @@ On macOS, `miwifi login` stores the admin password in Keychain (`miwifi-cli`), c
 - `miwifi nat add --name <name> --proto tcp|udp|both --ip <lan-ip> (--sport <ext> --dport <int> | --from <start> --to <end>) [--apply] [--dry-run] [--yes]`
 - `miwifi nat del --port <ext-port> --proto tcp|udp|both [--apply] [--dry-run] [--yes]`
 - `miwifi mesh [--json]` — Mesh topology and leaf nodes
+- `miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]` — Reboot one Mesh node. The main router has no API for this, so the command finds the node in the topology and logs in to the node itself; a node keeps its own admin password, read from `--node-password`, `MIWIFI_NODE_PASSWORD`, the Keychain entry for the node's address (`--save` stores it there), or a prompt
 - `miwifi reboot [--yes]` — Reboot the router
 - `miwifi api [--method GET|POST] <path> [key=value ...]` — Call any LuCI API endpoint directly

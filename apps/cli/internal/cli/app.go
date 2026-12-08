@@ -125,7 +125,7 @@ Commands:
   qos                Inspect or toggle QoS bandwidth management
   dhcp               Show DHCP pool and manage static IP-to-MAC bindings
   nat (portforward)  List, add, or remove NAT port forwarding rules
-  mesh               Show Mesh topology and nodes
+  mesh               Show Mesh topology, or reboot a Mesh node (mesh reboot)
   reboot             Reboot the router (requires confirmation or --yes)
   api                Call any LuCI API endpoint directly
 
@@ -134,28 +134,32 @@ Run 'miwifi <command> --help' for subcommand details.
 }
 
 func (a *App) newClient() *miwifi.Client {
-	token := a.Stok
+	pwd := a.Password
+	if pwd == "" {
+		if p, err := config.LoadPassword(a.Host); err == nil && p != "" {
+			pwd = p
+		}
+	}
+	return newHostClient(a.Host, a.Stok, pwd, fmt.Sprintf("not authenticated for %s; run 'miwifi login' or set MIWIFI_PASSWORD / MIWIFI_STOK", a.Host))
+}
+
+// newHostClient builds a client for host that starts from token (or the host's cached session) and logs in again with password when the token is missing or expired, caching the new token under host. noAuth is the error returned when re-login is needed but password is empty.
+func newHostClient(host, token, password, noAuth string) *miwifi.Client {
 	if token == "" {
-		if cached, err := config.LoadSession(a.Host); err == nil {
+		if cached, err := config.LoadSession(host); err == nil {
 			token = cached
 		}
 	}
-	client := miwifi.NewClient(a.Host, token)
+	client := miwifi.NewClient(host, token)
 	client.ReauthFunc = func(ctx context.Context) (string, error) {
-		pwd := a.Password
-		if pwd == "" {
-			if p, err := config.LoadPassword(a.Host); err == nil && p != "" {
-				pwd = p
-			}
+		if password == "" {
+			return "", errors.New(noAuth)
 		}
-		if pwd == "" {
-			return "", fmt.Errorf("not authenticated for %s; run 'miwifi login' or set MIWIFI_PASSWORD / MIWIFI_STOK", a.Host)
-		}
-		tok, err := client.Login(ctx, pwd)
+		tok, err := client.Login(ctx, password)
 		if err != nil {
 			return "", err
 		}
-		_ = config.SaveSession(a.Host, tok)
+		_ = config.SaveSession(host, tok)
 		return tok, nil
 	}
 	return client
