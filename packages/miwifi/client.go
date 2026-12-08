@@ -598,6 +598,44 @@ func (c *Client) TopoGraph(ctx context.Context) (*TopoGraph, error) {
 	return &out, nil
 }
 
+// MeshScanTimeout bounds one scan_mesh_node request. The router scans the air before answering, which on an RA72 takes well over the default 10-second request timeout.
+const MeshScanTimeout = 60 * time.Second
+
+// ScanMeshNodes searches for nodes that can join this router's Mesh network. A node only shows up while it is unconfigured and near the main router. The request is allowed MeshScanTimeout instead of the client's usual timeout.
+func (c *Client) ScanMeshNodes(ctx context.Context) ([]MeshCandidate, error) {
+	slow := *c
+	base := c.httpClient()
+	slow.HTTP = &http.Client{Transport: base.Transport, CheckRedirect: base.CheckRedirect, Jar: base.Jar, Timeout: max(base.Timeout, MeshScanTimeout)}
+	var out MeshScanResult
+	err := slow.callJSON(ctx, http.MethodGet, "xqnetwork/scan_mesh_node", nil, &out)
+	c.Token = slow.Token
+	if err != nil {
+		return nil, err
+	}
+	return out.List, nil
+}
+
+// AddMeshNode starts adding the scanned node with mac to the Mesh network, labelled with location (one of MeshLocations). Adding runs in the background; poll MeshAddStatus for the outcome.
+func (c *Client) AddMeshNode(ctx context.Context, mac, location string) error {
+	form := url.Values{}
+	form.Set("mac", strings.ToUpper(strings.TrimSpace(mac)))
+	form.Set("locate", location)
+	return c.callJSON(ctx, http.MethodPost, "xqnetwork/add_mesh_node", form, nil)
+}
+
+// MeshAddStatus reports the progress of adding the node with mac.
+func (c *Client) MeshAddStatus(ctx context.Context, mac string) (MeshAddStatus, error) {
+	q := url.Values{}
+	q.Set("mac", strings.ToUpper(strings.TrimSpace(mac)))
+	var out struct {
+		Status FlexInt `json:"status"`
+	}
+	if err := c.callJSON(ctx, http.MethodGet, "xqnetwork/get_addnode_status", q, &out); err != nil {
+		return 0, err
+	}
+	return MeshAddStatus(out.Status), nil
+}
+
 // Reboot triggers a router reboot.
 func (c *Client) Reboot(ctx context.Context) error {
 	return c.callJSON(ctx, http.MethodGet, "xqsystem/reboot", nil, nil)

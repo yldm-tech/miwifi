@@ -125,7 +125,7 @@ Commands:
   qos                Inspect or toggle QoS bandwidth management
   dhcp               Show DHCP pool and manage static IP-to-MAC bindings
   nat (portforward)  List, add, or remove NAT port forwarding rules
-  mesh               Show Mesh topology, or reboot a Mesh node (mesh reboot)
+  mesh               Show Mesh topology; scan for, add or reboot Mesh nodes
   reboot             Reboot the router (requires confirmation or --yes)
   api                Call any LuCI API endpoint directly
 

@@ -414,5 +414,58 @@ type TopoNode struct {
 	LinkType string     `json:"link_type"`
 	Signal   FlexString `json:"signal"`
 	Version  string     `json:"version"`
+	// ReNumber is the number of Mesh nodes already added, reported on the main router only; the router web UI refuses to add more once it reaches MaxMeshNodes.
+	ReNumber FlexInt    `json:"renumber"`
 	Leafs    []TopoNode `json:"leafs"`
+}
+
+// MaxMeshNodes is the most Mesh nodes the router web UI lets one main router add.
+const MaxMeshNodes = 9
+
+// MeshLocations are the placement labels the router web UI offers when adding a Mesh node; add_mesh_node stores the chosen one as the node's locale.
+var MeshLocations = []string{"客厅", "主卧", "次卧", "书房", "厨房", "办公室", "地下室", "卫生间", "阁楼", "阳台", "餐厅"}
+
+// MeshCandidate is a node found by /api/xqnetwork/scan_mesh_node that is ready to join this router's Mesh network.
+type MeshCandidate struct {
+	MAC   string  `json:"mac"`
+	RSSI  FlexInt `json:"rssi"`
+	SSID  string  `json:"ssid"`
+	Model string  `json:"model"`
+}
+
+// MeshScanResult is returned by /api/xqnetwork/scan_mesh_node.
+type MeshScanResult struct {
+	Code int             `json:"code"`
+	List []MeshCandidate `json:"list"`
+}
+
+// MeshAddStatus is the progress reported by /api/xqnetwork/get_addnode_status.
+type MeshAddStatus int
+
+const (
+	MeshAddSucceeded  MeshAddStatus = 0
+	MeshAddConnecting MeshAddStatus = 1
+	MeshAddSyncing    MeshAddStatus = 2
+	MeshAddExtending  MeshAddStatus = 3
+	MeshAddFailed     MeshAddStatus = 4
+)
+
+// Done reports whether the add has finished, successfully or not.
+func (s MeshAddStatus) Done() bool { return s == MeshAddSucceeded || s == MeshAddFailed }
+
+func (s MeshAddStatus) String() string {
+	switch s {
+	case MeshAddSucceeded:
+		return "added"
+	case MeshAddConnecting:
+		return "connecting to the node"
+	case MeshAddSyncing:
+		return "syncing Mesh configuration"
+	case MeshAddExtending:
+		return "extending the Mesh network"
+	case MeshAddFailed:
+		return "failed"
+	default:
+		return fmt.Sprintf("unknown status %d", int(s))
+	}
 }

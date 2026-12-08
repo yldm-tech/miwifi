@@ -62,6 +62,8 @@ On macOS, `miwifi login` stores the admin password in Keychain (`miwifi-cli`), c
 - `miwifi nat add --name <name> --proto tcp|udp|both --ip <lan-ip> (--sport <ext> --dport <int> | --from <start> --to <end>) [--apply] [--dry-run] [--yes]`
 - `miwifi nat del --port <ext-port> --proto tcp|udp|both [--apply] [--dry-run] [--yes]`
 - `miwifi mesh [--json]` — Mesh topology and leaf nodes
+- `miwifi mesh scan [--json]` — Search for nodes that can join this Mesh network (a node shows up only while factory reset and near the main router; a scan takes about 10 seconds)
+- `miwifi mesh add <mac|ssid> [--location <room>] [--dry-run] [--yes] [--no-wait] [--timeout 5m]` — Add a scanned node and wait until it joins. Like the router web UI, it refuses while 5G is off or 9 nodes are already added; `--location` is one of 客厅, 主卧, 次卧, 书房, 厨房, 办公室, 地下室, 卫生间, 阁楼, 阳台, 餐厅
 - `miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]` — Reboot one Mesh node. The main router has no API for this, so the command finds the node in the topology and logs in to the node itself; a node keeps its own admin password, read from `--node-password`, `MIWIFI_NODE_PASSWORD`, the Keychain entry for the node's address (`--save` stores it there), or a prompt
 - `miwifi reboot [--yes]` — Reboot the router
 - `miwifi api [--method GET|POST] <path> [key=value ...]` — Call any LuCI API endpoint directly
