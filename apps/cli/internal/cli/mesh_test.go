@@ -18,6 +18,12 @@ type fakeMeshRouter struct {
 	statuses  []int
 	adds      int
 	addLocate string
+	// leafs is the topology's leaf list JSON (default empty); joinLeafs replaces it once an add is posted, simulating the node joining.
+	leafs     string
+	joinLeafs string
+	// statusFails makes every get_addnode_status poll fail with HTTP 502, as when the router restarts its radios mid-join.
+	statusFails bool
+	wanLink     string
 }
 
 func (f *fakeMeshRouter) handler(t *testing.T) http.HandlerFunc {
@@ -26,15 +32,32 @@ func (f *fakeMeshRouter) handler(t *testing.T) http.HandlerFunc {
 		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/wifi_detail_all":
 			w.Write([]byte(`{"code":0,"bsd":1,"info":[{"status":"1","ssid":"home"},{"status":"` + f.fiveG + `","ssid":"home"}]}`))
 		case "/cgi-bin/luci/;stok=tok/api/misystem/topo_graph":
-			w.Write([]byte(`{"code":0,"graph":{"name":"home","ip":"192.168.31.1","hardware":"RA72","renumber":` + strconv.Itoa(f.renumber) + `,"leafs":[]}}`))
+			leafs := f.leafs
+			if leafs == "" {
+				leafs = "[]"
+			}
+			w.Write([]byte(`{"code":0,"graph":{"name":"home","ip":"192.168.31.1","hardware":"RA72","renumber":` + strconv.Itoa(f.renumber) + `,"leafs":` + leafs + `}}`))
 		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/scan_mesh_node":
 			w.Write([]byte(f.scan))
 		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/add_mesh_node":
 			r.ParseForm()
 			f.adds++
 			f.addLocate = r.PostForm.Get("locate")
+			if f.joinLeafs != "" {
+				f.leafs = f.joinLeafs
+			}
 			w.Write([]byte(`{"code":0}`))
+		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/wan_info":
+			link := f.wanLink
+			if link == "" {
+				link = "1"
+			}
+			w.Write([]byte(`{"code":0,"info":{"link":` + link + `,"status":` + link + `}}`))
 		case "/cgi-bin/luci/;stok=tok/api/xqnetwork/get_addnode_status":
+			if f.statusFails {
+				http.Error(w, "bad gateway", http.StatusBadGateway)
+				return
+			}
 			s := f.statuses[0]
 			if len(f.statuses) > 1 {
 				f.statuses = f.statuses[1:]
@@ -137,13 +160,68 @@ func TestMeshAddReportsFailureAndTimeout(t *testing.T) {
 		t.Fatalf("status 4 should be reported as failure, got %v", err)
 	}
 
+	// A timeout without a final status and without the node in the topology is outcome_unknown, never a failure.
 	f.statuses = []int{2}
-	if _, err := runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418", "--yes", "--timeout", "30ms"); err == nil || !strings.Contains(err.Error(), "syncing Mesh configuration") {
-		t.Fatalf("timeout should name the last stage, got %v", err)
+	_, err := runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418", "--yes", "--timeout", "30ms")
+	if ce := classify(err); err == nil || ce.Code != CodeOutcomeUnknown || ce.Exit != ExitOutcomeUnknown || !strings.Contains(err.Error(), "syncing Mesh configuration") || strings.Contains(err.Error(), "failed") {
+		t.Fatalf("timeout should be outcome_unknown naming the last stage, got %v", err)
 	}
 
 	out, err := runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418", "--yes", "--no-wait")
 	if err != nil || !strings.Contains(out, "started") {
 		t.Fatalf("--no-wait = %v:\n%s", err, out)
+	}
+}
+
+// The incident this guards against: the router restarts its radios while joining, every status poll fails, and the join succeeds anyway. That must report success from the topology, not a failure.
+func TestMeshAddSucceedsWhenPollsFailButNodeJoins(t *testing.T) {
+	meshAddPollInterval = time.Millisecond
+	defer func() { meshAddPollInterval = 10 * time.Second }()
+
+	f := &fakeMeshRouter{
+		fiveG:       "1",
+		scan:        `{"code":0,"list":[{"mac":"44:F7:70:28:14:1B","rssi":-61,"ssid":"rd03_minet_0506","model":"RD03"}]}`,
+		leafs:       `[{"name":"old_node","ip":"192.168.88.157","hardware":"RD03","link_type":"unknown"}]`,
+		joinLeafs:   `[{"name":"rd03_minet_0506","ip":"192.168.88.198","hardware":"RD03","link_type":"wireless"}]`,
+		statusFails: true,
+	}
+	srv := httptest.NewServer(f.handler(t))
+	defer srv.Close()
+
+	out, err := runMesh(t, srv.URL, "mesh", "add", "rd03_minet_0506", "--yes", "--timeout", "40ms")
+	if err != nil {
+		t.Fatalf("join confirmed by topology should succeed, got %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "router not answering") || !strings.Contains(out, "Mesh node rd03_minet_0506 added.") {
+		t.Fatalf("unexpected output:\n%s", out)
+	}
+	if strings.Count(out, "router not answering") != 1 {
+		t.Fatalf("the not-answering notice should print once per outage:\n%s", out)
+	}
+
+	// A node that joins under a different name is still found as the one new leaf.
+	f.leafs = `[]`
+	f.joinLeafs = `[{"name":"renamed_node","ip":"192.168.88.199","hardware":"RD03","link_type":"wireless"}]`
+	out, err = runMesh(t, srv.URL, "mesh", "add", "rd03_minet_0506", "--yes", "--timeout", "40ms")
+	if err != nil || !strings.Contains(out, "Mesh node renamed_node added.") {
+		t.Fatalf("new leaf under another name should count as joined, got %v\n%s", err, out)
+	}
+}
+
+func TestMeshAddWarnsWhenWANIsDownAfterJoin(t *testing.T) {
+	meshAddPollInterval = time.Millisecond
+	defer func() { meshAddPollInterval = 10 * time.Second }()
+
+	f := &fakeMeshRouter{fiveG: "1", scan: oneCandidate, statuses: []int{3, 0}, wanLink: "0"}
+	srv := httptest.NewServer(f.handler(t))
+	defer srv.Close()
+
+	out, err := runMesh(t, srv.URL, "mesh", "add", "Xiaomi_1418", "--yes")
+	if err != nil || !strings.Contains(out, "added.") || !strings.Contains(out, "WAN is down") {
+		t.Fatalf("down WAN after a join should be warned about, got %v\n%s", err, out)
+	}
+	out, err = runMesh(t, srv.URL, "--json", "mesh", "add", "Xiaomi_1418", "--yes")
+	if err != nil || !strings.Contains(out, `"wan_up": false`) {
+		t.Fatalf("--json should report wan_up false, got %v\n%s", err, out)
 	}
 }

@@ -58,6 +58,7 @@ For unattended use, pass `--yes` for writes (or `--dry-run` to preview), keep pa
 | 3 | `confirmation_required` | A write needs `--yes` |
 | 4 | `auth_required`, `auth_failed` | No usable session or password, or the router rejected the password |
 | 5 | `router_unreachable` | The router timed out or refused the connection; safe to retry read commands |
+| 6 | `outcome_unknown` | A write was sent but its result could not be confirmed (for example a Mesh join whose status polls timed out and whose node is not yet in the topology); check state before retrying |
 
 ## Commands
 
@@ -78,7 +79,7 @@ For unattended use, pass `--yes` for writes (or `--dry-run` to preview), keep pa
 - `miwifi nat del --port <ext-port> --proto tcp|udp|both [--apply] [--dry-run] [--yes]`
 - `miwifi mesh [--json]` — Mesh topology and leaf nodes
 - `miwifi mesh scan [--json]` — Search for nodes that can join this Mesh network (a node shows up only while factory reset and near the main router; a scan takes about 10 seconds)
-- `miwifi mesh add <mac|ssid> [--location <room>] [--dry-run] [--yes] [--no-wait] [--timeout 5m]` — Add a scanned node and wait until it joins. Like the router web UI, it refuses while 5G is off or 9 nodes are already added; `--location` is one of 客厅, 主卧, 次卧, 书房, 厨房, 办公室, 地下室, 卫生间, 阁楼, 阳台, 餐厅
+- `miwifi mesh add <mac|ssid> [--location <room>] [--dry-run] [--yes] [--no-wait] [--timeout 5m]` — Add a scanned node and wait until it joins. Status polls that time out while the router restarts its Wi-Fi are retried; if no final status arrives, the topology decides, and an unconfirmed join exits 6 (`outcome_unknown`) rather than reporting a failure. After the join the main router's WAN link is checked and a warning is printed if it is down. Like the router web UI, it refuses while 5G is off or 9 nodes are already added; `--location` is one of 客厅, 主卧, 次卧, 书房, 厨房, 办公室, 地下室, 卫生间, 阁楼, 阳台, 餐厅
 - `miwifi mesh reboot <name|ip> [--node-password <pwd>] [--save] [--dry-run] [--yes]` — Reboot one Mesh node. The main router has no API for this, so the command finds the node in the topology and logs in to the node itself; a node keeps its own admin password, read from `--node-password`, `MIWIFI_NODE_PASSWORD`, the Keychain entry for the node's address (`--save` stores it there), or a prompt
 - `miwifi reboot [--yes]` — Reboot the router
 - `miwifi api [--method GET|POST] <path> [key=value ...]` — Call any LuCI API endpoint directly
