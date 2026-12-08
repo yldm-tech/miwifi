@@ -146,6 +146,7 @@ func (a *App) cmdMeshAdd(ctx context.Context, args []string) error {
 		return nil
 	}
 
+	before := leafNames(topo)
 	if err := client.AddMeshNode(ctx, cand.MAC, *location); err != nil {
 		return err
 	}
@@ -157,46 +158,109 @@ func (a *App) cmdMeshAdd(ctx context.Context, args []string) error {
 		return nil
 	}
 
-	status, err := a.waitMeshAdd(ctx, client, cand.MAC, *timeout)
-	if err != nil {
-		return err
-	}
-	if status == miwifi.MeshAddFailed {
+	status, settled := a.waitMeshAdd(ctx, client, cand.MAC, *timeout)
+	if settled && status == miwifi.MeshAddFailed {
 		return fmt.Errorf("the router reports adding %s failed; move it closer to the main router, factory reset it and retry", cand.SSID)
 	}
+	if !settled {
+		// The router restarts its radios while joining a node, so status polls can time out even when the join succeeds. Decide from the topology instead of reporting a failure.
+		joined, err := a.meshNodeJoined(ctx, client, cand.SSID, before)
+		if err != nil || joined == "" {
+			a.warnWAN(ctx, client)
+			return &CLIError{
+				Code: CodeOutcomeUnknown,
+				Exit: ExitOutcomeUnknown,
+				Msg:  fmt.Sprintf("could not confirm whether %s joined within %s (last stage: %s)", cand.SSID, *timeout, status),
+				Hint: "the join may still finish; check 'miwifi mesh' in a few minutes before retrying, since a retry can disturb a join in progress",
+			}
+		}
+		cand.SSID = joined
+	}
+	wanUp := a.warnWAN(ctx, client)
 	if a.JSON {
-		return a.writeJSON(map[string]any{"ok": true, "action": "mesh_add", "mac": cand.MAC, "status": status.String()})
+		return a.writeJSON(map[string]any{"ok": true, "action": "mesh_add", "mac": cand.MAC, "node": cand.SSID, "status": miwifi.MeshAddSucceeded.String(), "wan_up": wanUp})
 	}
 	fmt.Fprintf(a.Out, "Mesh node %s added.\n", cand.SSID)
 	return nil
 }
 
-// waitMeshAdd polls get_addnode_status until the add settles or timeout passes, printing each new stage to stderr.
-func (a *App) waitMeshAdd(ctx context.Context, client *miwifi.Client, mac string, timeout time.Duration) (miwifi.MeshAddStatus, error) {
+// waitMeshAdd polls get_addnode_status until the add settles or timeout passes, printing each new stage to stderr. It returns settled=false when the deadline passes without a final status; failed polls (timeouts, dropped connections) are expected while the router restarts its radios for the join, so they are retried rather than treated as the outcome.
+func (a *App) waitMeshAdd(ctx context.Context, client *miwifi.Client, mac string, timeout time.Duration) (status miwifi.MeshAddStatus, settled bool) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	tick := time.NewTicker(meshAddPollInterval)
 	defer tick.Stop()
 	last := miwifi.MeshAddStatus(-1)
+	unreachable := false
 	for {
 		select {
 		case <-ctx.Done():
-			return 0, fmt.Errorf("the node did not finish joining within %s (last stage: %s); check with 'miwifi mesh'", timeout, last)
+			return last, false
 		case <-tick.C:
 		}
-		status, err := client.MeshAddStatus(ctx, mac)
+		st, err := client.MeshAddStatus(ctx, mac)
 		if err != nil {
-			if ctx.Err() != nil {
-				continue
+			if !unreachable && ctx.Err() == nil {
+				fmt.Fprintln(a.Err, "router not answering (expected while it restarts Wi-Fi for the join); still waiting...")
+				unreachable = true
 			}
-			return 0, err
+			continue
 		}
-		if status.Done() {
-			return status, nil
+		unreachable = false
+		if st.Done() {
+			return st, true
 		}
-		if status != last {
-			fmt.Fprintf(a.Err, "%s...\n", status)
-			last = status
+		if st != last {
+			fmt.Fprintf(a.Err, "%s...\n", st)
+			last = st
 		}
 	}
+}
+
+// leafNames is the set of Mesh node names in the topology.
+func leafNames(topo *miwifi.TopoGraph) map[string]bool {
+	out := map[string]bool{}
+	for _, n := range meshNodes(topo) {
+		out[n.Name] = true
+	}
+	return out
+}
+
+// meshNodeJoined re-reads the topology (with a fresh deadline, since the wait may have used up the caller's) and returns the name of the joined node: the one named ssid, else a node absent from before. The topology has no MAC field and a joined node can report a different MAC than the scan, so names are the only link.
+func (a *App) meshNodeJoined(ctx context.Context, client *miwifi.Client, ssid string, before map[string]bool) (string, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	topo, err := client.TopoGraph(ctx)
+	if err != nil {
+		return "", err
+	}
+	var fresh []string
+	for _, n := range meshNodes(topo) {
+		if n.Name == ssid {
+			return n.Name, nil
+		}
+		if !before[n.Name] {
+			fresh = append(fresh, n.Name)
+		}
+	}
+	if len(fresh) == 1 {
+		return fresh[0], nil
+	}
+	return "", nil
+}
+
+// warnWAN checks the main router's WAN link after a join and warns on stderr when it is down, since a join that restarts the router's radios can leave the uplink disconnected. It reports whether the WAN is up; a failed check counts as unknown and is reported as not up.
+func (a *App) warnWAN(ctx context.Context, client *miwifi.Client) bool {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+	defer cancel()
+	wan, err := client.WANInfo(ctx)
+	if err != nil {
+		fmt.Fprintf(a.Err, "warning: could not check the WAN link after the join: %v\n", err)
+		return false
+	}
+	if int64(wan.Info.Link) != 1 || int64(wan.Info.Status) != 1 {
+		fmt.Fprintln(a.Err, "warning: the main router's WAN is down after the join; check the WAN cable and the upstream modem, then 'miwifi status'")
+		return false
+	}
+	return true
 }

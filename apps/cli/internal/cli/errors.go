@@ -16,6 +16,7 @@ const (
 	ExitConfirmationRequired = 3
 	ExitAuth                 = 4
 	ExitUnreachable          = 5
+	ExitOutcomeUnknown       = 6
 )
 
 // Error codes reported in the JSON error envelope; each maps to one exit code.
@@ -26,6 +27,7 @@ const (
 	CodeAuthRequired         = "auth_required"
 	CodeAuthFailed           = "auth_failed"
 	CodeUnreachable          = "router_unreachable"
+	CodeOutcomeUnknown       = "outcome_unknown"
 )
 
 // CLIError is a failure with a stable code, an exit status and an optional hint naming the flag or step that resolves it.
